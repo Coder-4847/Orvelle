@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Les Éditions Rares — Maison Orvelle</title>
 <meta name="description" content="Numbered collector editions from Maison Orvelle: hand-cut crystal, gold leaf, frosted silver. Each in a wooden case with a certificate.">
-<meta name="theme-color" content="#0c0b0a">
+<meta name="theme-color" content="#f4f1ec">
 <meta property="og:site_name" content="Maison Orvelle">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Les Éditions Rares — Maison Orvelle">
@@ -13,21 +13,28 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <script>document.documentElement.classList.add('js');</script>
 <script src="js/data.js" defer></script>
-<script src="js/bottle.js" defer></script>
+<script src="js/media.js" defer></script>
 <script src="js/cart.js" defer></script>
 <script src="js/layout.js" defer></script>
 <script src="js/main.js" defer></script>
 </head>
-<body data-page="collectors">
+<body data-page="collectors" data-header="light" class="page-night">
 
-<main id="main"><div class="container">
-  <header class="page-head"><span class="eyebrow">Maison Orvelle</span><h1>Les Éditions Rares</h1>
-  <p class="lead">One-off bottles, numbered by hand and presented in wooden cases. When a piece is gone, it is gone.</p></header>
-  <div id="rares-root"></div>
-</div></main>
+<main id="main" class="night">
+  <section class="hero hero--short" aria-label="Les Éditions Rares">
+    <div class="hero-media" data-parallax="0.25"><img src="img/hero.webp" width="1536" height="864" alt="" fetchpriority="high"></div>
+    <div class="hero-content">
+      <span class="eyebrow hero-fade" style="--i:0">Maison Orvelle · Numbered pieces</span>
+      <h1><span class="line-mask"><span style="--i:0">Les Éditions</span></span><span class="line-mask"><span style="--i:1"><em>Rares</em></span></span></h1>
+      <p class="hero-sub hero-fade" style="--i:1">One-off bottles, numbered by hand and presented in wooden cases. When a piece is gone, it is gone.</p>
+    </div>
+    <span class="scroll-cue" aria-hidden="true"></span>
+  </section>
+  <div class="container section" id="rares-root"></div>
+</main>
 </body>
 </html>

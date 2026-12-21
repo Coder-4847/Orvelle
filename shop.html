@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shop the Collection — Maison Orvelle</title>
 <meta name="description" content="Browse every Maison Orvelle fragrance. Filter by range, notes family and price.">
-<meta name="theme-color" content="#0c0b0a">
+<meta name="theme-color" content="#f4f1ec">
 <meta property="og:site_name" content="Maison Orvelle">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Shop the Collection — Maison Orvelle">
@@ -13,11 +13,11 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <script>document.documentElement.classList.add('js');</script>
 <script src="js/data.js" defer></script>
-<script src="js/bottle.js" defer></script>
+<script src="js/media.js" defer></script>
 <script src="js/cart.js" defer></script>
 <script src="js/layout.js" defer></script>
 <script src="js/main.js" defer></script>
@@ -26,10 +26,10 @@
 
 <main id="main">
   <div class="container">
-    <header class="page-head">
+    <header class="page-head page-head--split">
       <span class="eyebrow">Maison Orvelle</span>
-      <h1 id="shop-title">The Collection</h1>
-      <p class="lead" id="shop-lead">Twelve fragrances across three ranges.</p>
+      <h1 id="shop-title" class="split-lines" data-split>The Collection</h1>
+      <p class="lead reveal" id="shop-lead">Twelve fragrances across three ranges. Each built around a single idea, and edited until only that idea remains.</p>
     </header>
     <form class="filters" aria-label="Filter and sort" onsubmit="return false">
       <label class="field"><span>Range</span><select id="f-range"><option value="all">All ranges</option><option value="atelier">Atelier</option><option value="heritage">Héritage</option><option value="voyage">Voyage</option></select></label>
@@ -38,7 +38,7 @@
       <label class="field"><span>Sort by</span><select id="f-sort"><option value="featured">Featured</option><option value="price-asc">Price, low to high</option><option value="price-desc">Price, high to low</option><option value="name">Name, A to Z</option></select></label>
     </form>
     <p class="result-count" id="result-count" aria-live="polite"></p>
-    <div class="grid" id="grid"></div>
+    <div class="grid grid--all" id="grid"></div>
   </div>
   <div style="height:var(--section)"></div>
 </main>

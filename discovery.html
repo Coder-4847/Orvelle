@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Discovery Set — Maison Orvelle</title>
 <meta name="description" content="Choose any five Maison Orvelle scents in 5 ml vials for AED 320, credited towards your first full bottle.">
-<meta name="theme-color" content="#0c0b0a">
+<meta name="theme-color" content="#f4f1ec">
 <meta property="og:site_name" content="Maison Orvelle">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Discovery Set — Maison Orvelle">
@@ -13,11 +13,11 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <script>document.documentElement.classList.add('js');</script>
 <script src="js/data.js" defer></script>
-<script src="js/bottle.js" defer></script>
+<script src="js/media.js" defer></script>
 <script src="js/cart.js" defer></script>
 <script src="js/layout.js" defer></script>
 <script src="js/main.js" defer></script>
@@ -25,15 +25,16 @@
 <body data-page="discovery">
 
 <main id="main"><div class="container">
-  <header class="page-head"><span class="eyebrow">Maison Orvelle</span><h1>The Discovery Set</h1>
-  <p class="lead">Choose any five scents from any range. Five 5 ml vials, presented in a small box. The AED 320 is credited towards a full bottle.</p></header>
+  <header class="page-head page-head--split"><span class="eyebrow">The Discovery Set</span><h1 class="split-lines" data-split>Choose five. <em>Wear them first.</em></h1>
+  <p class="lead reveal">Any five scents from any range, drawn into 5 ml vials and presented in a small linen box. The full AED 320 is credited towards a bottle.</p></header>
   <div class="picker-layout">
     <fieldset style="border:0;padding:0;margin:0;min-width:0"><legend class="sr-only">Choose five scents</legend><div class="picks" id="picks"></div></fieldset>
     <aside class="picker-side" aria-label="Your set">
+      <span class="eyebrow" style="color:rgba(239,233,223,.55)">Your set</span>
       <div id="pick-visual" aria-hidden="true"></div>
       <p class="picker-count" id="pick-count" aria-live="polite">0 of 5 chosen</p>
       <p class="small" id="pick-status" role="status"></p>
-      <p class="pd-price" style="margin:var(--s2) 0">AED 320</p>
+      <p class="pd-price" style="margin:var(--s3) 0">AED 320</p>
       <button class="btn btn--solid btn--block" type="button" id="pick-add" disabled>Add set to bag</button>
       <p class="small mt-3">Credited in full towards a bottle of your choice.</p>
     </aside>

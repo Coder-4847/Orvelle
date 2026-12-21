@@ -34,12 +34,12 @@ const RANGES = {
     name: 'Voyage',
     numeral: 'III',
     tagline: 'Made for arriving well',
-    intro: 'A refillable flacon in a small trunk-style case, engraved with your initials.',
+    intro: 'A refillable flacon carried in a small leather trunk, engraved with your initials.',
     story: [
-      'Voyage is for the traveller who prefers to arrive already dressed. The flacon rests in a small trunk-style case, closed with a gold clasp.',
+      'Voyage is for the traveller who prefers to arrive already dressed. The flacon travels in a small leather trunk, closed with a gold clasp.',
       'It refills from a 200 ml pair, so the bottle is never replaced. Up to three initials may be engraved at no charge.'
     ],
-    facts: [['Bottle', 'Rounded flacon, trunk case'], ['Sizes', '100 ml · 200 ml refill pair'], ['Engraving', 'Up to 3 initials, free']]
+    facts: [['Bottle', 'Refillable flacon, leather trunk'], ['Sizes', '100 ml · 200 ml refill pair'], ['Engraving', 'Up to 3 initials, free']]
   },
   rares: {
     id: 'rares',

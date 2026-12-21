@@ -7,35 +7,120 @@ const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 const esc = UI.esc;
 
-/* ---- Scroll reveal: fade up when an element enters the screen ---- */
+/* ==========================================================================
+   MOTION — reveals, image unveils, split headings, words that light up on
+   scroll, parallax and counters. Everything is off with reduced motion.
+   ========================================================================== */
 const Reveal = (function () {
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+  const reduce = UI.reduceMotion;
+  const io = 'IntersectionObserver' in window && !reduce ? new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
-      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in');
+      if (e.target.matches('[data-stagger]')) Array.from(e.target.children).forEach(c => c.classList.add('in'));
+      if (e.target.dataset.count) countUp(e.target);
+      e.target.querySelectorAll('[data-count]').forEach(countUp);
+      io.unobserve(e.target);
     });
-  }, { threshold: 0.1, rootMargin: '0px 0px -6% 0px' }) : null;
+  }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' }) : null;
 
-  /* Find every .reveal inside root; children of [data-stagger] get a delay */
+  /* wrap each rendered line of a heading in a mask so it can rise into place */
+  function splitLines(el) {
+    if (el.dataset.splitDone) return;
+    el.dataset.splitDone = '1';
+    const parts = [];
+    el.childNodes.forEach(function (n) {
+      n.textContent.split(/\s+/).forEach(t => { if (t) parts.push({ t: t, em: n.nodeName === 'EM' }); });
+    });
+    el.innerHTML = parts.map(p => '<span class="wtmp">' + (p.em ? '<em>' + esc(p.t) + '</em>' : esc(p.t)) + '</span>').join(' ');
+    const lines = []; let top = null;
+    el.querySelectorAll('.wtmp').forEach(function (w) {
+      if (w.offsetTop !== top) { lines.push([]); top = w.offsetTop; }
+      lines[lines.length - 1].push(w.innerHTML);
+    });
+    el.innerHTML = lines.map((l, i) => '<span class="line-mask"><span style="--i:' + i + '">' + l.join(' ') + '</span></span>').join('');
+  }
+
+  function countUp(el) {
+    const end = Number(el.dataset.count); if (!end || el.dataset.counted) return;
+    el.dataset.counted = '1';
+    const start = end > 1000 ? end - 40 : 0, t0 = performance.now(), dur = 1800;
+    (function tick(now) {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+      el.textContent = Math.round(start + (end - start) * e);
+      if (k < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+
   function scan(root) {
-    $$('[data-stagger]', root || document).forEach(function (group) {
+    root = root || document;
+    if (!io) { $$('.reveal, .unveil, .split-lines', root).forEach(el => el.classList.add('in')); return; }
+    $$('[data-split]', root).forEach(splitLines);
+    $$('[data-stagger]', root).forEach(function (group) {
       Array.from(group.children).forEach(function (child, i) { child.classList.add('reveal'); child.style.setProperty('--i', Math.min(i, 6)); });
     });
-    $$('.reveal:not(.in)', root || document).forEach(function (el) { if (io) io.observe(el); else el.classList.add('in'); });
+    $$('.reveal:not(.in), .unveil:not(.in), .split-lines:not(.in), [data-stagger]', root).forEach(el => io.observe(el));
   }
   return { scan: scan };
 })();
 
-/* ---- A product card (shop, collection, "you may also like") ---- */
+/* Words of the manifesto light up as it passes through the screen */
+function initWords() {
+  const el = $('[data-words]'); if (!el) return;
+  const html = [];
+  el.childNodes.forEach(function (n) {
+    n.textContent.split(/\s+/).filter(Boolean).forEach(w => html.push(n.nodeName === 'EM' ? '<em class="w">' + esc(w) + '</em>' : '<span class="w">' + esc(w) + '</span>'));
+  });
+  el.innerHTML = html.join(' ');
+  const words = $$('.w', el);
+  if (UI.reduceMotion) { words.forEach(w => w.classList.add('lit')); return; }
+  function update() {
+    const r = el.getBoundingClientRect(), vh = innerHeight;
+    const k = Math.min(1, Math.max(0, (vh * .85 - r.top) / (r.height + vh * .3)));
+    const n = Math.round(k * words.length);
+    words.forEach((w, i) => w.classList.toggle('lit', i < n));
+  }
+  addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+  update();
+}
+
+/* Gentle parallax for anything with data-parallax="speed" */
+function initParallax() {
+  const els = $$('[data-parallax]');
+  if (!els.length || UI.reduceMotion) return;
+  let ticking = false;
+  function update() {
+    const vh = innerHeight;
+    els.forEach(function (el) {
+      if (el.classList.contains('hero-media')) {
+        if (scrollY < vh * 1.2) el.style.transform = 'translate3d(0,' + (scrollY * Number(el.dataset.parallax)).toFixed(1) + 'px,0)';
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.bottom < -200 || r.top > vh + 200) return;
+      const off = (r.top + r.height / 2 - vh / 2) * Number(el.dataset.parallax);
+      el.style.translate = '0 ' + off.toFixed(1) + 'px';
+    });
+    ticking = false;
+  }
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  update();
+}
+
+const ARROW = UI.ARROW;
+
+/* ---- A product card (shop, collection, sliders, "you may also like") ---- */
 function productCard(p, i) {
+  const notes = p.notes ? p.notes.heart + ', ' + p.notes.base : (p.spec || '');
   return '<article class="card reveal" style="--i:' + ((i || 0) % 4) + '">' +
-    '<div class="card-media"><a class="card-link" href="product.html?id=' + p.id + '" aria-label="' + esc(p.name) + '">' +
-      '<div class="card-stage">' + (p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '') +
-      '<div class="card-bottle">' + bottleFor(p) + '</div></div></a>' +
-      '<button class="card-add" type="button" data-quick-add="' + p.id + '" aria-label="Add ' + esc(p.name) + ', ' + esc(p.sizes[0].label) + ', to bag">Quick add</button></div>' +
+    '<div class="card-media"><a class="card-link" href="product.html?id=' + p.id + '" aria-label="' + esc(p.name) + '" data-cursor="View">' +
+      '<div class="card-stage">' + (p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '') + productImage(p, { alt: '' }) + '</div></a>' +
+      '<button class="card-add" type="button" data-quick-add="' + p.id + '" aria-label="Add ' + esc(p.name) + ', ' + esc(p.sizes[0].label) + ', to bag"><span>Add to bag · ' + esc(p.sizes[0].label) + '</span></button></div>' +
     '<a class="card-body" href="product.html?id=' + p.id + '" tabindex="-1">' +
-      '<p class="eyebrow-sm">' + esc(rangeName(p)) + '</p>' +
+      '<div><p class="eyebrow-sm">' + esc(rangeName(p)) + '</p>' +
       '<h3 class="card-name"><span>' + esc(p.name) + '</span></h3>' +
-      '<p class="price">from ' + formatPrice(fromPrice(p)) + '</p></a></article>';
+      '<p class="card-notes">' + esc(notes) + '</p></div>' +
+      '<p class="price">' + (p.sizes.length > 1 ? 'from ' : '') + formatPrice(fromPrice(p)) + '</p></a></article>';
 }
 
 /* "Quick add" puts the smallest size in the bag */
@@ -64,25 +149,80 @@ function initNewsletter() {
    HOME
    ========================================================================== */
 function initHome() {
-  // three range panels, built from the catalogue so prices never go stale
-  const panels = RANGE_ORDER.map(function (id) {
-    const r = RANGES[id], list = PRODUCTS.filter(p => p.range === id);
-    const trio = [list[1], list[0], list[2]];     // centre bottle is the first scent
-    const cls = ['b b--side', 'b b--mid', 'b b--side'];
-    const lowest = Math.min.apply(null, list.map(fromPrice));
-    return '<article class="panel reveal">' +
-      '<a class="panel-visual" href="collection.html?range=' + id + '" aria-label="Explore ' + r.name + '">' +
-        trio.map((p, i) => '<span class="' + cls[i] + '">' + bottleFor(p) + '</span>').join('') + '</a>' +
-      '<div class="panel-text"><span class="eyebrow">Range ' + r.numeral + ' · ' + esc(r.tagline) + '</span>' +
-        '<h2>' + r.name + '</h2><hr class="rule"><p class="measure">' + esc(r.story[0]) + '</p>' +
-        '<span class="price">Four scents · from ' + formatPrice(lowest) + '</span>' +
-        '<a class="btn" href="collection.html?range=' + id + '">Explore ' + r.name + '</a></div></article>';
+  // 1. signatures slider: the bestsellers first, then the newest
+  const sig = PRODUCTS.filter(p => p.tag === 'Bestseller').concat(PRODUCTS.filter(p => p.tag !== 'Bestseller'));
+  const slider = $('#sig-slider'), bar = $('#sig-progress');
+  slider.innerHTML = sig.map(productCard).join('');
+  function progress() {
+    const max = slider.scrollWidth - slider.clientWidth;
+    const share = slider.clientWidth / slider.scrollWidth;
+    bar.style.width = (share * 100) + '%';
+    bar.style.transform = 'translateX(' + ((max ? slider.scrollLeft / max : 0) * (1 / share - 1) * 100) + '%)';
+    $('[data-slide="-1"]').disabled = slider.scrollLeft < 4;
+    $('[data-slide="1"]').disabled = slider.scrollLeft > max - 4;
+  }
+  slider.addEventListener('scroll', () => requestAnimationFrame(progress), { passive: true });
+  addEventListener('resize', progress);
+  $$('[data-slide]').forEach(b => b.addEventListener('click', function () {
+    const step = slider.querySelector('.card').offsetWidth + 24;
+    slider.scrollBy({ left: Number(b.dataset.slide) * step * (innerWidth > 900 ? 2 : 1), behavior: UI.reduceMotion ? 'auto' : 'smooth' });
+  }));
+  // drag to scroll with the mouse
+  let down = false, sx = 0, sl = 0, moved = false;
+  slider.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse') return; down = true; moved = false; sx = e.clientX; sl = slider.scrollLeft; });
+  addEventListener('pointermove', function (e) {
+    if (!down) return;
+    const dx = e.clientX - sx;
+    if (Math.abs(dx) > 6) { moved = true; slider.classList.add('dragging'); }
+    slider.scrollLeft = sl - dx;
   });
-  $('#range-panels').innerHTML = panels.join('');
+  addEventListener('pointerup', function () {
+    if (!down) return; down = false;
+    setTimeout(() => slider.classList.remove('dragging'), 0);
+  });
+  slider.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  progress();
 
-  $('#hero-bottle').innerHTML = bottleFor(PRODUCTS[0]);
-  $('#rares-bottles').innerHTML = RARES.map(function (p) { return '<figure>' + bottleFor(p) + '</figure>'; }).join('');
-  $('#discovery-visual').innerHTML = renderBottle('discovery', {});
+  // 2. the three ranges: hover or focus a name to change the picture
+  const PICS = { atelier: 'oud-velours', heritage: 'cuir-imperial', voyage: 'mer-dor' };
+  $('#range-list').innerHTML = RANGE_ORDER.map(function (id, i) {
+    const r = RANGES[id], lowest = Math.min.apply(null, PRODUCTS.filter(p => p.range === id).map(fromPrice));
+    return '<a class="range-item' + (i === 0 ? ' on' : '') + '" data-range="' + id + '" href="collection.html?range=' + id + '">' +
+      '<span class="numeral">' + r.numeral + '.</span><h3>' + r.name + '</h3><span class="from">from ' + formatPrice(lowest) + '</span>' +
+      '<p>' + esc(r.intro) + '</p></a>';
+  }).join('');
+  const stage = $('#range-stage');
+  stage.innerHTML = RANGE_ORDER.map((id, i) => '<img src="img/p/' + PICS[id] + '.webp" width="864" height="1152" loading="lazy" alt=""' + (i === 0 ? ' class="on"' : '') + '>').join('') +
+    '<figcaption id="range-cap">' + RANGES.atelier.tagline + '</figcaption>';
+  const items = $$('.range-item'), imgs = $$('img', stage);
+  let current = 'atelier';
+  function show(id) {
+    current = id;
+    items.forEach(a => a.classList.toggle('on', a.dataset.range === id));
+    imgs.forEach((im, i) => im.classList.toggle('on', RANGE_ORDER[i] === id));
+    $('#range-cap').textContent = RANGES[id].tagline;
+  }
+  items.forEach(a => { a.addEventListener('mouseenter', () => show(a.dataset.range)); a.addEventListener('focus', () => show(a.dataset.range)); });
+  stage.addEventListener('click', () => { location.href = 'collection.html?range=' + current; });
+  // on touch screens, cycle slowly so all three are seen
+  if (!matchMedia('(hover: hover)').matches && !UI.reduceMotion) setInterval(() => show(RANGE_ORDER[(RANGE_ORDER.indexOf(current) + 1) % 3]), 4200);
+
+  // 3. rare editions
+  $('#rares-grid').innerHTML = RARES.map(function (p, i) {
+    return '<a class="rare-tile" href="product.html?id=' + p.id + '" data-cursor="View">' +
+      '<div class="frame unveil" style="--i:' + i + '">' + productImage(p, { alt: p.name + ', numbered edition', sizes: '(min-width: 900px) 24vw, 50vw' }) + '</div>' +
+      '<div class="rare-tile-body"><div><span class="eyebrow-sm">N° 0' + (i + 1) + ' · ' + p.edition + ' pieces</span><h3>' + esc(p.name) + '</h3></div>' +
+      '<span class="price">' + formatPrice(p.sizes[0].price) + '</span></div></a>';
+  }).join('');
+
+  // 4. discovery: five photographs fanned like cards
+  const five = ['rose-eternelle', 'sartorial', 'ambre-dore', 'jardin-secret', 'oud-velours'];
+  $('#disc-fan').innerHTML = five.map(function (id, i) {
+    const k = i - 2;
+    return '<div class="frame" style="--r:' + (k * 7) + ';--x:' + (k * 34) + ';z-index:' + (5 - Math.abs(k)) + '"><img src="img/p/' + id + '-sm.webp" width="432" height="576" loading="lazy" alt=""></div>';
+  }).join('');
+
+  initWords();
 }
 
 /* ==========================================================================
@@ -151,6 +291,8 @@ function initShop() {
 /* ==========================================================================
    COLLECTION  (?range=atelier | heritage | voyage)
    ========================================================================== */
+const RANGE_PICS = { atelier: 'oud-velours', heritage: 'cuir-imperial', voyage: 'mer-dor' };
+
 function initCollection() {
   const id = new URLSearchParams(location.search).get('range');
   const root = $('#collection-root');
@@ -161,22 +303,23 @@ function initCollection() {
     return;
   }
   const list = PRODUCTS.filter(p => p.range === id);
-  const hero = list[0];
   document.title = r.name + ' — Maison Orvelle';
   $('meta[name="description"]').content = r.intro;
 
-  const others = RANGE_ORDER.filter(x => x !== id).map(x =>
-    '<a class="other-range" href="collection.html?range=' + x + '"><div><span class="eyebrow-sm">Range ' + RANGES[x].numeral + '</span><h3>' + RANGES[x].name + '</h3></div><span class="link">Explore</span></a>').join('');
+  const others = RANGE_ORDER.filter(x => x !== id).map((x, i) =>
+    '<a class="other-range reveal" style="--i:' + i + '" href="collection.html?range=' + x + '" data-cursor="Explore"><img src="img/p/' + RANGE_PICS[x] + '.webp" alt="" loading="lazy" width="864" height="1152">' +
+    '<div><div><span class="eyebrow-sm">Range ' + RANGES[x].numeral + '</span><h3>' + RANGES[x].name + '</h3></div><span class="link">Explore</span></div></a>').join('');
 
   root.innerHTML =
     '<div class="container range-hero">' +
       '<div class="range-hero-text"><span class="eyebrow">Range ' + r.numeral + ' · ' + esc(r.tagline) + '</span>' +
-        '<h1>' + r.name + '</h1><hr class="rule">' +
-        r.story.map(t => '<p class="mt-3 measure">' + esc(t) + '</p>').join('') +
-        '<dl class="facts mt-5">' + r.facts.map(f => '<div><dt>' + esc(f[1]) + '</dt><dd>' + f[0] + '</dd></div>').join('') + '</dl></div>' +
-      '<div class="range-hero-visual hero-rise"><div class="float">' + bottleFor(hero) + '</div></div>' +
+        '<h1 class="split-lines" data-split>' + r.name + '</h1>' +
+        '<p class="lead mt-4 measure reveal">' + esc(r.intro) + '</p>' +
+        r.story.map(t => '<p class="mt-3 measure reveal">' + esc(t) + '</p>').join('') +
+        '<dl class="facts mt-5 reveal">' + r.facts.map(f => '<div><dt>' + esc(f[1]) + '</dt><dd>' + f[0] + '</dd></div>').join('') + '</dl></div>' +
+      '<div class="range-hero-visual frame unveil"><img src="img/p/' + RANGE_PICS[id] + '.webp" width="864" height="1152" fetchpriority="high" alt="' + esc(findProduct(RANGE_PICS[id]).name) + ' from the ' + esc(r.name) + ' range"></div>' +
     '</div>' +
-    '<section class="container section--tight"><div class="section-title"><h2>The Scents</h2><a class="link" href="shop.html?range=' + id + '">View in shop</a></div>' +
+    '<section class="container section--tight"><div class="section-title"><div><span class="eyebrow">' + list.length + ' compositions</span><h2 class="split-lines" data-split>The scents</h2></div><a class="link" href="shop.html?range=' + id + '">View in shop</a></div>' +
       '<div class="grid grid--all" id="collection-grid">' + list.map(productCard).join('') + '</div></section>' +
     '<section class="container section"><span class="eyebrow">Also from the house</span><div class="other-ranges">' + others + '</div></section>';
   Reveal.scan(root);
@@ -206,9 +349,10 @@ function initProduct() {
     '<label class="size"><input type="radio" name="size" value="' + i + '"' + (i === 0 ? ' checked' : '') + '><span>' + esc(s.label) + '<small>' + formatPrice(s.price) + '</small></span></label>').join('');
 
   const pyramid = p.notes
-    ? '<div class="container"><div class="pyramid reveal" data-stagger>' +
-        [['Top', p.notes.top], ['Heart', p.notes.heart], ['Base', p.notes.base]].map(n => '<div><span class="eyebrow-sm">' + n[0] + '</span><h3>' + esc(n[1]) + '</h3></div>').join('') + '</div></div>'
-    : '<div class="container"><div class="contents reveal"><span class="eyebrow-sm">In the case</span><ul>' + p.contents.map(c => '<li>' + esc(c) + '</li>').join('') + '</ul></div></div>';
+    ? '<section class="night pyramid-wrap"><div class="container"><span class="eyebrow reveal">The composition</span><h2 class="split-lines" data-split style="margin-bottom:var(--s5)">Three movements</h2><div class="pyramid reveal" data-stagger>' +
+        [['Top', p.notes.top, 'The first impression, bright and brief.'], ['Heart', p.notes.heart, 'What the scent becomes after an hour.'], ['Base', p.notes.base, 'What stays on the skin until morning.']]
+          .map(n => '<div><span class="eyebrow-sm">' + n[0] + '</span><h3>' + esc(n[1]) + '</h3><p>' + n[2] + '</p></div>').join('') + '</div></div></section>'
+    : '<section class="night pyramid-wrap"><div class="container contents reveal"><span class="eyebrow">In the case</span><ul>' + p.contents.map(c => '<li>' + esc(c) + '</li>').join('') + '</ul></div></section>';
 
   // "you may also like": same range first, then the rest of the core scents
   const pool = (isRare ? RARES : PRODUCTS).filter(x => x.id !== p.id && x.range === p.range)
@@ -217,32 +361,34 @@ function initProduct() {
 
   root.innerHTML =
     '<div class="container pd">' +
-      '<div class="pd-stage">' + (p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '') +
-        '<div class="pd-bottle hero-rise" id="pd-bottle"><div class="float">' + bottleFor(p) + '</div></div></div>' +
+      '<div class="pd-stage frame unveil" id="pd-stage">' + (p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '') +
+        productImage(p, { eager: true, sizes: '(min-width: 960px) 55vw, 100vw' }) + (isVoyage ? '<span class="pd-engrave" aria-hidden="true"></span>' : '') + '</div>' +
       '<div class="pd-info">' +
-        '<p class="crumbs"><a href="shop.html">Shop</a> / <a href="' + (isRare ? 'collectors.html' : 'collection.html?range=' + p.range) + '">' + esc(r.name) + '</a></p>' +
-        '<h1>' + esc(p.name) + '</h1>' +
-        '<p class="pd-price" id="pd-price" aria-live="polite"></p>' +
-        '<p class="pd-desc">' + esc(p.desc) + '</p>' +
-        (isRare ? '<div class="edition-box"><span class="eyebrow-sm">Numbered edition</span><strong>' + p.remaining + ' of ' + p.edition + ' pieces remaining</strong>' +
+        '<p class="crumbs reveal"><a href="shop.html">Shop</a> &nbsp;/&nbsp; <a href="' + (isRare ? 'collectors.html' : 'collection.html?range=' + p.range) + '">' + esc(r.name) + '</a></p>' +
+        '<h1 class="split-lines" data-split>' + esc(p.name) + '</h1>' +
+        '<p class="pd-tagline reveal">' + (p.notes ? esc(p.notes.top + ', ' + p.notes.heart.toLowerCase() + ', ' + p.notes.base.toLowerCase()) : esc(p.spec)) + '</p>' +
+        '<p class="pd-price reveal" id="pd-price" aria-live="polite"></p>' +
+        '<p class="pd-desc reveal">' + esc(p.desc) + '</p>' +
+        (isRare ? '<div class="edition-box reveal"><span class="eyebrow-sm">Numbered edition</span><strong>' + p.remaining + ' of ' + p.edition + ' pieces remaining</strong>' +
           '<span class="small">' + esc(p.spec) + '. Presented in a wooden case with a certificate of authenticity.</span></div>' : '') +
-        '<div class="opt"><span class="label" id="size-label">' + (p.sizes.length > 1 ? 'Size' : 'Format') + '</span><div class="sizes" role="radiogroup" aria-labelledby="size-label">' + sizesHTML + '</div></div>' +
+        '<div class="reveal"><div class="opt"><span class="label" id="size-label">' + (p.sizes.length > 1 ? 'Size' : 'Format') + '</span><div class="sizes" role="radiogroup" aria-labelledby="size-label">' + sizesHTML + '</div></div>' +
         (isVoyage ? '<div class="opt"><label class="label" for="engrave">Engraving · up to 3 initials, complimentary</label>' +
           '<input class="engrave-input" id="engrave" type="text" maxlength="3" autocomplete="off" spellcheck="false" placeholder="ABC" inputmode="text"></div>' : '') +
-        '<div class="opt"><label class="check"><input type="checkbox" id="gift"><span>Gift wrapping +' + formatPrice(Cart.GIFT_FEE) + '</span></label></div>' +
+        '<div class="opt"><label class="check"><input type="checkbox" id="gift"><span>Gift wrapping, +' + formatPrice(Cart.GIFT_FEE) + '</span></label></div>' +
         '<div class="buy-row">' +
           '<div class="stepper" role="group" aria-label="Quantity"><button type="button" id="qty-dec" aria-label="Decrease quantity" disabled>−</button><span id="qty" aria-live="polite">1</span><button type="button" id="qty-inc" aria-label="Increase quantity">+</button></div>' +
-          '<button class="btn btn--solid" type="button" id="add-to-bag">Add to bag</button>' +
+          '<button class="btn btn--solid" type="button" id="add-to-bag">Add to bag ' + ARROW + '</button>' +
           '<button class="wish-btn" type="button" id="wish" aria-pressed="false" aria-label="Add to wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10.3-7.5 10.3z"/></svg></button>' +
         '</div>' +
+        '<div class="pd-assure"><span>Complimentary delivery over AED 500</span><span>A sample with every order</span><span>Wrapped by hand</span></div>' +
         '<div class="accordion">' +
-          '<details><summary>Details</summary><div class="acc-body"><p>Eau de parfum, composed in Grasse and filled by hand in our Dubai atelier.' + (isVoyage ? ' The flacon is refillable and arrives in its trunk-style case.' : '') + '</p><p>' + (p.notes ? 'Top: ' + esc(p.notes.top) + '. Heart: ' + esc(p.notes.heart) + '. Base: ' + esc(p.notes.base) + '.' : 'Contents: ' + esc(p.contents.join(', ')) + '.') + '</p></div></details>' +
+          '<details><summary>Details</summary><div class="acc-body"><p>Eau de parfum, composed in Grasse and filled by hand in our Dubai atelier.' + (isVoyage ? ' The flacon is refillable and travels in its leather trunk.' : '') + '</p><p>' + (p.notes ? 'Top: ' + esc(p.notes.top) + '. Heart: ' + esc(p.notes.heart) + '. Base: ' + esc(p.notes.base) + '.' : 'Contents: ' + esc(p.contents.join(', ')) + '.') + '</p></div></details>' +
           '<details><summary>Delivery</summary><div class="acc-body"><p>Complimentary on orders over AED 500, otherwise AED 35. Dubai and Abu Dhabi: one to two working days. Other emirates: two to four.</p><p>Every order is wrapped by hand before it leaves the atelier.</p></div></details>' +
           '<details><summary>Returns</summary><div class="acc-body"><p>Unopened pieces may be returned within 14 days. For reasons of hygiene, opened fragrance and engraved pieces cannot be returned.</p></div></details>' +
-        '</div>' +
+        '</div></div>' +
       '</div>' +
     '</div>' + pyramid +
-    '<section class="container section"><div class="section-title"><h2>You may also like</h2></div><div class="grid grid--four">' + also.map(productCard).join('') + '</div></section>';
+    '<section class="container section"><div class="section-title"><div><span class="eyebrow">Continue the discovery</span><h2 class="split-lines" data-split>You may also like</h2></div><a class="link" href="shop.html">All fragrances</a></div><div class="grid grid--four">' + also.map(productCard).join('') + '</div></section>';
 
   // ----- live behaviour -----
   const priceEl = $('#pd-price'), qtyEl = $('#qty'), decBtn = $('#qty-dec'), incBtn = $('#qty-inc');
@@ -260,12 +406,22 @@ function initProduct() {
   incBtn.addEventListener('click', function () { state.qty = Math.min(Cart.MAX_QTY, state.qty + 1); update(); });
 
   if (isVoyage) {
-    const input = $('#engrave'), text = $('.b-engrave', root);
+    const input = $('#engrave'), text = $('.pd-engrave', root);
     input.addEventListener('input', function () {
       input.value = input.value.replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3);   // letters only
-      state.engraving = input.value; text.textContent = input.value;                      // live preview on the bottle
+      state.engraving = input.value; text.textContent = input.value;                      // live preview on the glass
     });
   }
+
+  // click the photograph to look closer; the zoom follows the pointer
+  const stageEl = $('#pd-stage');
+  stageEl.addEventListener('click', function () { stageEl.classList.toggle('zoom'); });
+  stageEl.addEventListener('pointermove', function (e) {
+    const b = stageEl.getBoundingClientRect();
+    stageEl.style.setProperty('--zx', ((e.clientX - b.left) / b.width * 100) + '%');
+    stageEl.style.setProperty('--zy', ((e.clientY - b.top) / b.height * 100) + '%');
+  });
+  stageEl.addEventListener('pointerleave', () => stageEl.classList.remove('zoom'));
 
   $('#add-to-bag').addEventListener('click', function () {
     Cart.add({ id: p.id, size: p.sizes[state.size].label, qty: state.qty, gift: state.gift, engraving: state.engraving });
@@ -369,15 +525,15 @@ function fieldHTML(id, label, attrs, full) {
 function initCollectors() {
   $('#rares-root').innerHTML = RARES.map(function (p, i) {
     const pct = Math.round(p.remaining / p.edition * 100);
-    return '<article class="rare reveal">' +
-      '<a class="rare-visual" href="product.html?id=' + p.id + '" aria-label="' + esc(p.name) + '">' + bottleFor(p) + '</a>' +
-      '<div><span class="rare-num">N° 0' + (i + 1) + '</span><h2>' + esc(p.name) + '</h2><hr class="rule">' +
-        '<p class="measure">' + esc(p.desc) + '</p><p class="small mt-2">' + esc(p.spec) + '</p>' +
-        '<div class="counter"><p><strong>' + p.remaining + '</strong> of ' + p.edition + ' pieces remaining</p>' +
+    return '<article class="rare">' +
+      '<a class="rare-visual frame unveil" href="product.html?id=' + p.id + '" aria-label="' + esc(p.name) + '" data-cursor="View">' + productImage(p, { alt: '', sizes: '(min-width: 900px) 45vw, 100vw', eager: i === 0 }) + '</a>' +
+      '<div><span class="rare-num reveal">N° 0' + (i + 1) + ' — of ' + p.edition + '</span><h2 class="split-lines" data-split>' + esc(p.name) + '</h2><hr class="rule reveal">' +
+        '<p class="measure reveal">' + esc(p.desc) + '</p><p class="small mt-2 reveal">' + esc(p.spec) + '</p>' +
+        '<div class="counter reveal"><p><strong>' + p.remaining + '</strong> of ' + p.edition + ' pieces remaining</p>' +
           '<div class="bar" role="img" aria-label="' + p.remaining + ' of ' + p.edition + ' pieces remaining"><i style="width:' + pct + '%"></i></div></div>' +
-        '<p class="cert">Numbered by hand and delivered in a wooden presentation case with a certificate of authenticity.</p>' +
-        '<span class="price-lg">' + formatPrice(p.sizes[0].price) + '</span>' +
-        '<div class="rare-actions"><button class="btn btn--solid" type="button" data-quick-add="' + p.id + '">Add to bag</button>' +
+        '<p class="cert reveal">Numbered by hand and delivered in a wooden presentation case with a certificate of authenticity.</p>' +
+        '<span class="price-lg reveal">' + formatPrice(p.sizes[0].price) + '</span>' +
+        '<div class="rare-actions reveal"><button class="btn btn--solid" type="button" data-quick-add="' + p.id + '">Add to bag ' + ARROW + '</button>' +
         '<a class="link" href="product.html?id=' + p.id + '">View details</a></div></div></article>';
   }).join('');
   Reveal.scan($('#rares-root'));
@@ -387,23 +543,31 @@ function initCollectors() {
    DISCOVERY — pick any 5 scents
    ========================================================================== */
 function initDiscovery() {
-  const need5 = DISCOVERY.picks, chosen = [];
-  $('#picks').innerHTML = PRODUCTS.map(function (p) {
-    return '<label class="pick"><input type="checkbox" value="' + p.id + '"><span class="swatch" style="--c:' + p.liquid + '"></span>' +
-      '<span><strong>' + esc(p.name) + '</strong><small>' + esc(p.range === 'heritage' ? 'Héritage' : RANGES[p.range].name) + ' · ' + esc(p.notes.top + ', ' + p.notes.heart + ', ' + p.notes.base) + '</small></span><span class="pick-mark" aria-hidden="true"></span></label>';
+  const need5 = DISCOVERY.picks;
+  $('#picks').innerHTML = PRODUCTS.map(function (p, i) {
+    return '<label class="pick reveal" style="--i:' + (i % 4) + '"><input type="checkbox" value="' + p.id + '"><span class="pick-mark" aria-hidden="true"></span>' +
+      '<span class="pick-img">' + productImage(p, { size: 'sm', alt: '', sizes: '(min-width: 1200px) 15vw, 30vw' }) + '</span>' +
+      '<strong>' + esc(p.name) + '</strong><small>' + esc(RANGES[p.range].name) + ' · ' + esc(p.notes.top + ', ' + p.notes.heart + ', ' + p.notes.base) + '</small></label>';
   }).join('');
   const boxes = $$('#picks input'), count = $('#pick-count'), add = $('#pick-add'), visual = $('#pick-visual'), status = $('#pick-status');
+  let shown = [];
 
   function update() {
     const ids = boxes.filter(b => b.checked).map(b => b.value);
     boxes.forEach(b => { b.disabled = !b.checked && ids.length >= need5; });   // stop at five
     count.textContent = ids.length + ' of ' + need5 + ' chosen';
     add.disabled = ids.length !== need5;
-    const colors = ids.map(id => findProduct(id).liquid);
-    while (colors.length < need5) colors.push('#26211c');                          // empty vials
-    visual.innerHTML = renderBottle('discovery', { vials: colors });
+    // only redraw vials that changed, so new ones animate in and the rest stay still
+    const slots = $$('.vial', visual);
+    for (let i = 0; i < need5; i++) {
+      if (shown[i] === ids[i]) continue;
+      slots[i].className = 'vial' + (ids[i] ? ' full' : '');
+      slots[i].innerHTML = ids[i] ? productImage(findProduct(ids[i]), { size: 'sm', alt: '', sizes: '60px' }) : (i + 1);
+    }
+    shown = ids.slice();
     status.textContent = ids.length === need5 ? 'Your set is complete.' : 'Choose ' + (need5 - ids.length) + ' more to continue.';
   }
+  visual.innerHTML = '<div class="vials">' + Array.from({ length: need5 }, (_, i) => '<span class="vial">' + (i + 1) + '</span>').join('') + '</div>';
   boxes.forEach(b => b.addEventListener('change', update));
   add.addEventListener('click', function () {
     const ids = boxes.filter(b => b.checked).map(b => b.value).sort();
@@ -613,4 +777,5 @@ function initContact() {
   if (pages[page]) pages[page]();
   initNewsletter();
   Reveal.scan(document);
+  initParallax();
 })();
