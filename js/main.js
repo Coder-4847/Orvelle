@@ -177,7 +177,7 @@ function initCollection() {
       '<div class="range-hero-visual hero-rise"><div class="float">' + bottleFor(hero) + '</div></div>' +
     '</div>' +
     '<section class="container section--tight"><div class="section-title"><h2>The Scents</h2><a class="link" href="shop.html?range=' + id + '">View in shop</a></div>' +
-      '<div class="grid" id="collection-grid">' + list.map(productCard).join('') + '</div></section>' +
+      '<div class="grid grid--all" id="collection-grid">' + list.map(productCard).join('') + '</div></section>' +
     '<section class="container section"><span class="eyebrow">Also from the house</span><div class="other-ranges">' + others + '</div></section>';
   Reveal.scan(root);
 }
@@ -242,7 +242,7 @@ function initProduct() {
         '</div>' +
       '</div>' +
     '</div>' + pyramid +
-    '<section class="container section"><div class="section-title"><h2>You may also like</h2></div><div class="grid" data-stagger>' + also.map(productCard).join('') + '</div></section>';
+    '<section class="container section"><div class="section-title"><h2>You may also like</h2></div><div class="grid grid--four">' + also.map(productCard).join('') + '</div></section>';
 
   // ----- live behaviour -----
   const priceEl = $('#pd-price'), qtyEl = $('#qty'), decBtn = $('#qty-dec'), incBtn = $('#qty-inc');

@@ -26,6 +26,29 @@
       '<stop offset="1" stop-color="#fff" stop-opacity=".09"/></linearGradient>';
   }
 
+  /* Liquid depth: darker at both edges and towards the bottom, so the colour reads as volume */
+  function depth(id) {
+    return '<linearGradient id="' + id + 'h" x1="0" x2="1" y1="0" y2="0">' +
+      '<stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset=".18" stop-color="#000" stop-opacity=".06"/>' +
+      '<stop offset=".34" stop-color="#fff" stop-opacity=".1"/><stop offset=".5" stop-color="#000" stop-opacity="0"/>' +
+      '<stop offset=".86" stop-color="#000" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity=".46"/></linearGradient>' +
+      '<linearGradient id="' + id + 'v" x1="0" x2="0" y1="0" y2="1">' +
+      '<stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".25" stop-color="#000" stop-opacity="0"/>' +
+      '<stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>';
+  }
+  /* Polished metal: a bright band left of centre, dark on the right edge */
+  function metal(id) {
+    return '<linearGradient id="' + id + 'm" x1="0" x2="1" y1="0" y2="0">' +
+      '<stop offset="0" stop-color="#000" stop-opacity=".3"/><stop offset=".22" stop-color="#fff" stop-opacity=".38"/>' +
+      '<stop offset=".4" stop-color="#fff" stop-opacity=".04"/><stop offset=".78" stop-color="#000" stop-opacity=".12"/>' +
+      '<stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>';
+  }
+  /* Draw one shape twice more on top of itself with the depth gradients */
+  function shade(tag, attrs, id) {
+    return '<' + tag + ' ' + attrs + ' fill="url(#' + id + 'h)"/><' + tag + ' ' + attrs + ' fill="url(#' + id + 'v)"/>';
+  }
+  function defs(g) { return '<defs>' + sheen(g) + depth(g) + metal(g) + '</defs>'; }
+
   /* Tiny deterministic random numbers, so decorative flecks never move */
   function seeded(seed) {
     let s = seed;
@@ -35,30 +58,35 @@
   /* ---------- ATELIER: tall rectangular flacon, thick base, slim gold cap ---- */
   function atelier(v) {
     const g = 'sh' + (++uid);
-    return open('atelier', 'Atelier flacon', v) + '<defs>' + sheen(g) + '</defs>' +
-      // cap + neck
-      '<rect class="b-cap" x="85" y="12" width="30" height="48" rx="1.5"/>' +
-      '<rect class="b-hl" x="89" y="12" width="3" height="48" opacity=".35"/>' +
-      '<rect class="b-line" x="85" y="50" width="30" height="1"/>' +
+    const liq = 'x="58" y="120" width="84" height="146"';
+    return open('atelier', 'Atelier flacon', v) + defs(g) +
+      // slim gold cap with a polished band, then a short dark neck
+      '<rect class="b-cap" x="86" y="12" width="28" height="48" rx="1.2"/>' +
+      '<rect x="86" y="12" width="28" height="48" rx="1.2" fill="url(#' + g + 'm)"/>' +
+      '<rect x="86" y="52" width="28" height=".8" fill="#000" opacity=".35"/>' +
       '<rect class="b-cap-dark" x="91" y="60" width="18" height="11"/>' +
-      // glass body (outer) and cavity
+      // glass body: faint tint so the empty headspace reads as glass, not a black band
       '<rect class="b-glass" x="50" y="70" width="100" height="232" rx="5"/>' +
-      '<rect class="b-cavity" x="58" y="80" width="84" height="186"/>' +
-      // liquid, surface highlight, shimmer
-      '<rect class="b-liquid" x="58" y="122" width="84" height="144"/>' +
-      '<rect x="58" y="122" width="84" height="1.5" fill="#fff" opacity=".35"/>' +
-      '<rect class="shimmer" x="64" y="128" width="14" height="132" fill="#fff" opacity="0"/>' +
-      // thick glass base
-      '<rect x="50" y="266" width="100" height="36" rx="3" fill="#fff" opacity=".07"/>' +
-      '<rect x="50" y="266" width="100" height="1" fill="#fff" opacity=".3"/>' +
+      '<rect class="b-inner" x="58" y="78" width="84" height="188" rx="1.5"/>' +
+      // liquid with depth and a soft meniscus
+      '<rect class="b-liquid" ' + liq + '/>' + shade('rect', liq, g) +
+      '<path d="M58 120Q100 124 142 120V122.5Q100 126.5 58 122.5Z" fill="#fff" opacity=".28"/>' +
+      '<rect class="shimmer" x="66" y="128" width="12" height="132" fill="#fff" opacity="0"/>' +
+      // thick base: refracts a little of the liquid colour
+      '<rect class="b-liquid" x="52" y="266" width="96" height="34" rx="3" opacity=".22"/>' +
+      '<rect x="52" y="266" width="96" height="34" rx="3" fill="url(#' + g + 'h)"/>' +
+      '<rect x="56" y="266" width="88" height=".8" fill="#fff" opacity=".35"/>' +
+      '<rect x="60" y="296" width="80" height=".6" fill="#fff" opacity=".18"/>' +
       // label
-      '<rect class="b-label" x="75" y="170" width="50" height="66"/>' +
-      '<text class="b-text" x="100" y="196" text-anchor="middle" font-size="7.5">ORVELLE</text>' +
-      '<rect class="b-accent" x="90" y="205" width="20" height=".8"/>' +
-      '<text class="b-text-sm" x="100" y="219" text-anchor="middle" font-size="4.6">ATELIER</text>' +
-      // glass highlights
-      '<rect x="54" y="78" width="5" height="218" rx="2.5" fill="#fff" opacity=".15"/>' +
-      '<rect x="140" y="92" width="2" height="168" fill="#fff" opacity=".1"/>' +
+      '<rect class="b-label" x="75" y="168" width="50" height="66"/>' +
+      '<text class="b-text" x="100" y="194" text-anchor="middle" font-size="7.5">ORVELLE</text>' +
+      '<rect class="b-accent" x="91" y="203" width="18" height=".7"/>' +
+      '<text class="b-text-sm" x="100" y="217" text-anchor="middle" font-size="4.4">ATELIER</text>' +
+      // glass highlights: long left reflection, thin right edge, shoulder glint
+      '<rect x="54" y="78" width="4.5" height="216" rx="2.2" fill="#fff" opacity=".2"/>' +
+      '<rect x="61" y="84" width="1.2" height="176" fill="#fff" opacity=".12"/>' +
+      '<rect x="141" y="90" width="2" height="172" fill="#fff" opacity=".1"/>' +
+      '<rect x="56" y="72.5" width="88" height=".8" fill="#fff" opacity=".3"/>' +
       '<rect x="50" y="70" width="100" height="232" rx="5" fill="url(#' + g + ')"/>' +
       '</svg>';
   }
@@ -67,31 +95,34 @@
   function heritage(v) {
     const g = 'sh' + (++uid);
     let brushed = '';
-    for (let i = 0; i < 7; i++) brushed += '<rect x="' + (80 + i * 6.6) + '" y="16" width=".6" height="26" fill="#fff" opacity=".12"/>';
+    for (let i = 0; i < 10; i++) brushed += '<rect x="' + (79 + i * 4.6).toFixed(1) + '" y="15" width=".5" height="26" fill="#fff" opacity=".1"/>';
     let rings = '';
-    for (let i = 0; i < 6; i++) rings += '<rect x="70" y="' + (47 + i * 4.4) + '" width="60" height=".6" fill="#000" opacity=".16"/>';
+    for (let i = 0; i < 7; i++) rings += '<rect x="70" y="' + (46 + i * 3.8).toFixed(1) + '" width="60" height=".5" fill="#000" opacity=".18"/>';
     const body = 'M70 72H130V286Q130 302 114 302H86Q70 302 70 286Z';
-    return open('heritage', 'Héritage flacon', v) + '<defs>' + sheen(g) + '</defs>' +
-      // flat cap
+    const liquid = 'd="M76 110H124V284Q124 296 112 296H88Q76 296 76 284Z"';
+    return open('heritage', 'Héritage flacon', v) + defs(g) +
+      // flat cap, brushed, with a bevelled top edge
       '<rect class="b-cap" x="76" y="14" width="48" height="28" rx="2.5"/>' + brushed +
-      '<rect x="76" y="14" width="48" height="1.2" fill="#fff" opacity=".3"/>' +
-      // heavy collar
-      '<rect class="b-collar" x="70" y="42" width="60" height="30" rx="2"/>' + rings +
-      '<rect x="70" y="42" width="60" height="1" fill="#000" opacity=".4"/>' +
-      '<rect x="70" y="71" width="60" height="1" fill="#000" opacity=".4"/>' +
-      '<rect x="74" y="43" width="4" height="28" fill="#fff" opacity=".14"/>' +
-      // glass cylinder
+      '<rect x="76" y="14" width="48" height="28" rx="2.5" fill="url(#' + g + 'm)"/>' +
+      '<rect x="77" y="14.5" width="46" height="1" fill="#fff" opacity=".35"/>' +
+      // heavy collar, machined rings
+      '<rect class="b-collar" x="70" y="42" width="60" height="30" rx="1.5"/>' + rings +
+      '<rect x="70" y="42" width="60" height="30" rx="1.5" fill="url(#' + g + 'm)"/>' +
+      '<rect x="70" y="42" width="60" height="1" fill="#000" opacity=".45"/>' +
+      '<rect x="70" y="71" width="60" height="1" fill="#000" opacity=".45"/>' +
+      // glass cylinder and liquid
       '<path class="b-glass" d="' + body + '"/>' +
-      '<path class="b-liquid" d="M77 112H123V284Q123 295 112 295H88Q77 295 77 284Z"/>' +
-      '<rect x="77" y="112" width="46" height="1.5" fill="#fff" opacity=".35"/>' +
-      '<rect class="shimmer" x="83" y="120" width="10" height="160" fill="#fff" opacity="0"/>' +
-      // vertical label
-      '<rect class="b-accent" x="86" y="150" width="28" height=".8"/>' +
-      '<text class="b-text" transform="translate(104 200) rotate(-90)" text-anchor="middle" font-size="7">HÉRITAGE</text>' +
-      '<rect class="b-accent" x="86" y="246" width="28" height=".8"/>' +
+      '<path class="b-inner" d="M75 76H125V284Q125 297 112 297H88Q75 297 75 284Z"/>' +
+      '<path class="b-liquid" ' + liquid + '/>' + shade('path', liquid, g) +
+      '<path d="M76 110Q100 113 124 110V112.5Q100 115.5 76 112.5Z" fill="#fff" opacity=".28"/>' +
+      '<rect class="shimmer" x="82" y="120" width="9" height="160" fill="#fff" opacity="0"/>' +
+      // vertical label: thin gold rules and the house name, set like a tailor's tag
+      '<rect class="b-accent" x="89" y="152" width="22" height=".7"/>' +
+      '<text class="b-text" transform="translate(102.6 201) rotate(-90)" text-anchor="middle" font-size="7.2">ORVELLE</text>' +
+      '<rect class="b-accent" x="89" y="250" width="22" height=".7"/>' +
       // highlights
-      '<rect x="74" y="80" width="4" height="208" rx="2" fill="#fff" opacity=".17"/>' +
-      '<rect x="123" y="96" width="2" height="180" fill="#fff" opacity=".1"/>' +
+      '<rect x="73.5" y="80" width="4" height="208" rx="2" fill="#fff" opacity=".22"/>' +
+      '<rect x="124" y="94" width="1.6" height="184" fill="#fff" opacity=".12"/>' +
       '<path d="' + body + '" fill="url(#' + g + ')"/>' +
       '</svg>';
   }
@@ -100,34 +131,42 @@
   function voyage(v) {
     const g = 'sh' + (++uid);
     const engr = (v.engraving || '').replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, 3);
-    return open('voyage', 'Voyage flacon in its travel case', v) + '<defs>' + sheen(g) + '</defs>' +
+    const liquid = 'x="59" y="100" width="82" height="106" rx="14"';
+    return open('voyage', 'Voyage flacon in its travel case', v) + defs(g) +
       // cap + neck
       '<rect class="b-cap" x="88" y="28" width="24" height="24" rx="2"/>' +
-      '<rect class="b-hl" x="91" y="28" width="2.5" height="24" opacity=".35"/>' +
+      '<rect x="88" y="28" width="24" height="24" rx="2" fill="url(#' + g + 'm)"/>' +
       '<rect class="b-cap-dark" x="93" y="52" width="14" height="12"/>' +
-      // rounded-square bottle (its lower part sits inside the case)
+      // rounded-square bottle; its base sits inside the case
       '<rect class="b-glass" x="52" y="62" width="96" height="150" rx="20"/>' +
-      '<rect class="b-liquid" x="59" y="100" width="82" height="112" rx="14"/>' +
-      '<rect x="64" y="100" width="72" height="1.5" fill="#fff" opacity=".35"/>' +
-      '<rect class="shimmer" x="66" y="108" width="12" height="70" fill="#fff" opacity="0"/>' +
-      '<text class="b-text-sm" x="100" y="124" text-anchor="middle" font-size="5">ORVELLE · VOYAGE</text>' +
-      '<text class="b-engrave" x="100" y="158" text-anchor="middle" font-size="22">' + engr + '</text>' +
-      '<rect x="58" y="72" width="5" height="100" rx="2.5" fill="#fff" opacity=".16"/>' +
+      '<rect class="b-inner" x="57" y="68" width="86" height="140" rx="16"/>' +
+      '<rect class="b-liquid" ' + liquid + '/>' + shade('rect', liquid, g) +
+      '<rect x="66" y="100" width="68" height="1.5" fill="#fff" opacity=".32"/>' +
+      '<rect class="shimmer" x="66" y="108" width="11" height="66" fill="#fff" opacity="0"/>' +
+      '<rect x="57" y="72" width="4.5" height="100" rx="2.2" fill="#fff" opacity=".2"/>' +
+      '<rect x="138" y="84" width="1.6" height="80" fill="#fff" opacity=".12"/>' +
+      '<path d="M66 64.5H134" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/>' +
       '<rect x="52" y="62" width="96" height="150" rx="20" fill="url(#' + g + ')"/>' +
       // trunk-style case
       '<rect class="b-case" x="22" y="180" width="156" height="126" rx="6"/>' +
+      '<rect x="22" y="180" width="156" height="126" rx="6" fill="url(#' + g + 'v)"/>' +
       '<rect x="22" y="180" width="156" height="9" rx="3" fill="#000" opacity=".35"/>' +
       '<rect class="b-case-line" x="22.5" y="180.5" width="155" height="125" rx="6"/>' +
-      '<rect class="b-strap" x="48" y="189" width="9" height="117"/>' +
-      '<rect class="b-strap" x="143" y="189" width="9" height="117"/>' +
-      '<rect class="b-brass" x="22" y="180" width="16" height="16" rx="3"/>' +
-      '<rect class="b-brass" x="162" y="180" width="16" height="16" rx="3"/>' +
-      '<rect class="b-brass" x="22" y="290" width="16" height="16" rx="3"/>' +
-      '<rect class="b-brass" x="162" y="290" width="16" height="16" rx="3"/>' +
+      '<rect class="b-strap" x="46" y="189" width="9" height="117"/>' +
+      '<rect class="b-strap" x="145" y="189" width="9" height="117"/>' +
+      '<rect class="b-brass" x="22" y="180" width="15" height="15" rx="3"/>' +
+      '<rect class="b-brass" x="163" y="180" width="15" height="15" rx="3"/>' +
+      '<rect class="b-brass" x="22" y="291" width="15" height="15" rx="3"/>' +
+      '<rect class="b-brass" x="163" y="291" width="15" height="15" rx="3"/>' +
       // clasp
-      '<rect class="b-cap" x="88" y="176" width="24" height="34" rx="3"/>' +
-      '<circle cx="100" cy="190" r="3.2" fill="#000" opacity=".55"/>' +
-      '<rect x="99" y="190" width="2" height="9" fill="#000" opacity=".55"/>' +
+      '<rect class="b-cap" x="89" y="176" width="22" height="30" rx="3"/>' +
+      '<rect x="89" y="176" width="22" height="30" rx="3" fill="url(#' + g + 'm)"/>' +
+      '<circle cx="100" cy="188" r="2.8" fill="#000" opacity=".55"/>' +
+      '<rect x="99.1" y="188" width="1.8" height="8" fill="#000" opacity=".55"/>' +
+      // monogram plate: the initials are engraved here, so they read on any liquid
+      '<rect class="b-plate" x="72" y="232" width="56" height="36" rx="2"/>' +
+      '<text class="b-text-sm" x="100" y="242.5" text-anchor="middle" font-size="4.2">ORVELLE · VOYAGE</text>' +
+      '<text class="b-engrave" x="100" y="261" text-anchor="middle" font-size="15">' + engr + '</text>' +
       '</svg>';
   }
 
@@ -141,16 +180,21 @@
     for (let i = 0; i < 8; i++) {
       facets += '<line x1="' + outer[i][0] + '" y1="' + outer[i][1] + '" x2="' + inner[i][0] + '" y2="' + inner[i][1] + '" stroke="#fff" stroke-opacity=".28" stroke-width=".7"/>';
     }
-    return open('royal', 'Royal Oud Cristal, hand-cut crystal bottle', v) + '<defs>' + sheen(g) + '</defs>' +
+    return open('royal', 'Royal Oud Cristal, hand-cut crystal bottle', v) + defs(g) +
       // ornate 24k cap
-      '<rect class="b-cap" x="80" y="10" width="40" height="9" rx="1.5"/>' +
-      '<polygon class="b-cap" points="86,19 114,19 110,50 90,50"/>' +
-      '<polygon points="100,19 114,19 110,50 100,50" fill="#000" opacity=".16"/>' +
-      '<rect class="b-cap" x="83" y="50" width="34" height="8" rx="1"/>' +
+      // faceted 24k stopper
+      '<polygon class="b-cap" points="88,10 112,10 122,27 112,46 88,46 78,27"/>' +
+      '<polygon points="88,10 100,27 78,27" fill="#fff" opacity=".3"/>' +
+      '<polygon points="112,10 122,27 100,27" fill="#000" opacity=".12"/>' +
+      '<polygon points="78,27 100,27 88,46" fill="#000" opacity=".08"/>' +
+      '<polygon points="122,27 112,46 100,27" fill="#000" opacity=".3"/>' +
+      '<polyline points="88,10 100,27 112,10 M78,27 L122,27 M88,46 L100,27 L112,46" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width=".5"/>' +
+      '<rect class="b-cap" x="84" y="48" width="32" height="10" rx="1"/>' +
+      '<rect x="84" y="48" width="32" height="10" rx="1" fill="url(#' + g + 'm)"/>' +
       '<rect class="b-cap-dark" x="90" y="58" width="20" height="13"/>' +
       // crystal body
       '<polygon class="b-glass" points="' + pts(outer) + '"/>' +
-      '<polygon class="b-liquid" points="' + pts(inner) + '"/>' + facets +
+      '<polygon class="b-liquid" points="' + pts(inner) + '"/>' + shade('polygon', 'points="' + pts(inner) + '"', g) + facets +
       '<polygon points="' + pts(inner) + '" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width=".7"/>' +
       '<rect class="shimmer" x="62" y="140" width="12" height="120" fill="#fff" opacity="0"/>' +
       // plaque
@@ -173,19 +217,23 @@
         '" fill="#e6cf92" opacity="' + (0.55 + rnd() * .4).toFixed(2) + '" transform="rotate(' + r + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>';
     }
     const body = 'M62 80H138Q158 80 158 100V282Q158 302 138 302H62Q42 302 42 282V100Q42 80 62 80Z';
-    return open('eid', 'Eid Doré 2026, amber bottle with gold-leaf flecks', v) + '<defs>' + sheen(g) + '</defs>' +
+    return open('eid', 'Eid Doré 2026, amber bottle with gold-leaf flecks', v) + defs(g) +
       '<path class="b-cap" d="M80 62V34Q80 12 100 12Q120 12 120 34V62Z"/>' +
+      '<path d="M80 62V34Q80 12 100 12Q120 12 120 34V62Z" fill="url(#' + g + 'm)"/>' +
       '<rect class="b-hl" x="86" y="22" width="3" height="38" opacity=".35"/>' +
       '<rect class="b-cap-dark" x="88" y="62" width="24" height="18"/>' +
       '<path class="b-glass" d="' + body + '"/>' +
-      '<path class="b-liquid" d="M50 112H150V282Q150 294 138 294H62Q50 294 50 282Z"/>' +
+      '<path class="b-liquid" d="M50 112H150V282Q150 294 138 294H62Q50 294 50 282Z"/>' + shade('path', 'd="M50 112H150V282Q150 294 138 294H62Q50 294 50 282Z"', g) +
       '<rect x="50" y="112" width="100" height="1.5" fill="#fff" opacity=".35"/>' + flecks +
       '<rect class="shimmer" x="58" y="120" width="12" height="160" fill="#fff" opacity="0"/>' +
       // crescent label
-      '<circle class="b-ring" cx="100" cy="200" r="24"/>' +
-      '<path class="b-crescent" d="M106 184A16 16 0 1 0 106 216A12.5 12.5 0 1 1 106 184Z"/>' +
-      '<polygon class="b-crescent" points="110,196 111.6,200 116,200.4 112.6,203 113.8,207.4 110,205 106.2,207.4 107.4,203 104,200.4 108.4,200"/>' +
-      '<text class="b-text-sm" x="100" y="240" text-anchor="middle" font-size="5">EID DORÉ · 2026</text>' +
+      '<circle cx="100" cy="200" r="25" fill="#0c0b0a" opacity=".62"/><circle class="b-ring" cx="100" cy="200" r="25"/>' +
+      // crescent = a gold disc with a smaller offset disc masked out
+      '<mask id="' + g + 'c"><rect x="60" y="160" width="80" height="80" fill="#fff"/><circle cx="101" cy="196" r="12.5" fill="#000"/></mask>' +
+      '<circle class="b-crescent" cx="96" cy="200" r="14" mask="url(#' + g + 'c)"/>' +
+      '<polygon class="b-crescent" points="112,192 113.4,195.6 117.2,195.9 114.3,198.3 115.2,202 112,200 108.8,202 109.7,198.3 106.8,195.9 110.6,195.6"/>' +
+      '<rect x="68" y="236" width="64" height="13" fill="#0c0b0a" opacity=".62"/>' +
+      '<text class="b-text-sm" x="100" y="244.6" text-anchor="middle" font-size="4.6">EID DORÉ · 2026</text>' +
       '<path d="' + body + '" fill="url(#' + g + ')"/>' +
       '<rect x="48" y="90" width="5" height="198" rx="2.5" fill="#fff" opacity=".14"/>' +
       '</svg>';
@@ -199,21 +247,24 @@
     for (let i = 0; i < 70; i++) {
       frost += '<circle cx="' + (52 + rnd() * 96).toFixed(1) + '" cy="' + (78 + rnd() * 220).toFixed(1) + '" r="' + (0.4 + rnd() * .9).toFixed(2) + '" fill="#fff" opacity="' + (0.2 + rnd() * .35).toFixed(2) + '"/>';
     }
-    // a six-armed snowflake
+    // a small six-armed snowflake below the window
     let flake = '';
-    for (let i = 0; i < 3; i++) flake += '<line x1="100" y1="168" x2="100" y2="204" transform="rotate(' + (i * 60) + ' 100 186)" class="b-flake"/>';
-    return open('solstice', 'Solstice Argent, frosted silver bottle', v) + '<defs>' + sheen(g) + '</defs>' +
+    for (let i = 0; i < 3; i++) flake += '<line x1="100" y1="232" x2="100" y2="260" transform="rotate(' + (i * 60) + ' 100 246)" class="b-flake"/>';
+    return open('solstice', 'Solstice Argent, frosted silver bottle', v) + defs(g) +
       '<rect class="b-cap" x="80" y="14" width="40" height="52" rx="3"/>' +
+      '<rect x="80" y="14" width="40" height="52" rx="3" fill="url(#' + g + 'm)"/>' +
       '<rect x="80" y="54" width="40" height="1" fill="#000" opacity=".25"/>' +
-      '<rect x="85" y="14" width="3" height="52" fill="#fff" opacity=".45"/>' +
       '<rect class="b-cap-dark" x="90" y="66" width="20" height="10"/>' +
-      '<rect class="b-frost" x="48" y="74" width="104" height="228" rx="8"/>' + frost +
+      '<rect class="b-frost" x="48" y="74" width="104" height="228" rx="8"/>' +
+      '<rect x="48" y="74" width="104" height="228" rx="8" fill="url(#' + g + 'h)" opacity=".6"/>' + frost +
       // clear window showing the liquid
-      '<rect class="b-glass" x="94" y="112" width="12" height="150" rx="6"/>' +
-      '<rect class="b-liquid" x="95" y="150" width="10" height="111" rx="5"/>' +
-      '<rect class="shimmer" x="96" y="156" width="3" height="96" fill="#fff" opacity="0"/>' + flake +
-      '<text class="b-text-sm b-dark" x="100" y="236" text-anchor="middle" font-size="5.2">SOLSTICE ARGENT</text>' +
-      '<rect x="54" y="80" width="6" height="216" rx="3" fill="#fff" opacity=".45"/>' +
+      '<rect x="93" y="98" width="14" height="116" rx="7" fill="#1a1d21" opacity=".55"/>' +
+      '<rect class="b-liquid" x="95" y="132" width="10" height="80" rx="5"/>' +
+      '<rect x="95" y="132" width="10" height="1.2" fill="#fff" opacity=".6"/>' +
+      '<rect x="93" y="98" width="14" height="116" rx="7" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width=".8"/>' +
+      '<rect class="shimmer" x="96.5" y="136" width="2.5" height="72" fill="#fff" opacity="0"/>' + flake +
+      '<text class="b-text-sm b-dark" x="100" y="282" text-anchor="middle" font-size="5">SOLSTICE ARGENT</text>' +
+      '<rect x="53" y="80" width="5" height="216" rx="2.5" fill="#fff" opacity=".42"/>' +
       '<rect x="48" y="74" width="104" height="228" rx="8" fill="url(#' + g + ')"/>' +
       '</svg>';
   }

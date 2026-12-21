@@ -74,7 +74,7 @@ const UI = (function () {
         '<div><h3 class="footer-title">Maison</h3><ul>' +
           '<li><a href="about.html">The House</a></li><li><a href="stores.html">Boutiques</a></li>' +
           '<li><a href="contact.html">Contact</a></li><li><a href="shop.html?wishlist=1">Wishlist</a></li></ul></div>' +
-        '<div><h3 class="footer-title">Service</h3><ul class="footer-text">' +
+        '<div class="footer-service"><h3 class="footer-title">Service</h3><ul class="footer-text">' +
           '<li>Complimentary delivery over AED 500</li><li>A sample with every order</li><li>Gift wrapping and engraving</li></ul></div>' +
       '</div>' +
       '<div class="footer-bottom"><p>© 2026 Maison Orvelle. All rights reserved.</p>' +

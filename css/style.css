@@ -56,6 +56,8 @@ p { color: rgba(243, 237, 226, .82); }
 .skip-link:focus { top: var(--s2); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 html.no-scroll { overflow: hidden; }
+[hidden] { display: none !important; }
+[tabindex="-1"]:focus { outline: none; }
 
 /* ---- 3. Components ------------------------------------------------------ */
 .container { width: min(1280px, 100% - var(--gutter) * 2); margin-inline: auto; }
@@ -211,7 +213,7 @@ select option { background: var(--ink-2); color: var(--ivory); }
 
 footer.site-footer { border-top: 1px solid var(--line-soft); padding-top: var(--s6); background: var(--ink); }
 .footer-grid { display: grid; gap: var(--s5); grid-template-columns: 1fr 1fr; }
-.footer-brand { grid-column: 1 / -1; }
+.footer-brand, .footer-service { grid-column: 1 / -1; }
 .footer-brand p { margin-top: var(--s2); font-family: var(--serif); font-style: italic; font-size: 1.25rem; color: var(--stone); }
 .footer-title { font-family: var(--sans); font-size: .64rem; letter-spacing: .3em; text-transform: uppercase; color: var(--gold); margin-bottom: var(--s2); font-weight: 300; }
 .footer-grid li { margin-bottom: .55rem; font-size: .88rem; }
@@ -222,7 +224,7 @@ footer.site-footer { border-top: 1px solid var(--line-soft); padding-top: var(--
 .footer-bottom p { font-size: .72rem; letter-spacing: .1em; color: var(--stone); }
 @media (min-width: 860px) {
   .footer-grid { grid-template-columns: 1.6fr 1fr 1fr 1.2fr; }
-  .footer-brand { grid-column: auto; }
+  .footer-brand, .footer-service { grid-column: auto; }
 }
 
 /* ---- 5. Home ------------------------------------------------------------ */
@@ -231,7 +233,7 @@ footer.site-footer { border-top: 1px solid var(--line-soft); padding-top: var(--
 .hero-stage { position: relative; display: grid; place-items: center; width: min(88vw, 560px); aspect-ratio: 1.15; }
 .hero-ring { position: absolute; width: min(74vw, 440px); aspect-ratio: 1; border: 1px solid var(--line-soft); border-radius: 50%; }
 .hero-ring--2 { width: min(88vw, 540px); border-color: rgba(184, 154, 94, .07); }
-.hero-bottle svg { height: clamp(250px, 40vh, 430px); width: auto; }
+.hero-bottle svg { height: clamp(260px, 46vh, 480px); width: auto; }
 .hero h1 { font-size: clamp(2.2rem, 7vw, 4.8rem); letter-spacing: .4em; padding-left: .4em; text-transform: uppercase; margin-top: var(--s2); }
 .hero-tag { font-family: var(--serif); font-style: italic; font-size: clamp(1.15rem, 2.2vw, 1.6rem); color: var(--gold-soft); margin: var(--s2) 0 var(--s4); }
 .scroll-cue { position: absolute; bottom: var(--s3); left: 50%; width: 1px; height: 38px; background: linear-gradient(var(--gold), transparent); transform: translateX(-50%); opacity: .6; }
@@ -242,10 +244,10 @@ footer.site-footer { border-top: 1px solid var(--line-soft); padding-top: var(--
 
 .panel { display: grid; gap: var(--s4); align-items: center; margin-bottom: var(--s6); }
 .panel:last-child { margin-bottom: 0; }
-.panel-visual { background: var(--ink-2); border: 1px solid var(--line-soft); aspect-ratio: 1 / 1.02; display: flex; align-items: flex-end; justify-content: center; gap: 2%; padding: 9% 6% 8%; overflow: hidden; }
+.panel-visual { background: var(--ink-2); border: 1px solid var(--line-soft); aspect-ratio: 1 / 1.02; display: flex; align-items: flex-end; justify-content: center; gap: 3%; padding: 8% 5% 10%; overflow: hidden; }
 .panel-visual .b { display: block; }
 .panel-visual .b svg { width: 100%; height: auto; transition: transform 1s var(--ease); }
-.panel-visual .b--side { width: 24%; opacity: .92; } .panel-visual .b--mid { width: 38%; }
+.panel-visual .b--side { width: 27%; } .panel-visual .b--mid { width: 42%; }
 .panel:hover .panel-visual .b svg { transform: translateY(-8px); }
 .panel-text h2 { margin-bottom: var(--s2); }
 .panel-text .price { display: block; margin: var(--s3) 0 var(--s4); color: var(--stone); font-weight: 300; }
@@ -279,6 +281,7 @@ footer.site-footer { border-top: 1px solid var(--line-soft); padding-top: var(--
 
 /* ---- 6. Shop & product cards ------------------------------------------- */
 .page-head { padding-top: calc(var(--header-h) + var(--s6)); padding-bottom: var(--s5); }
+.page-head + .section--tight, .page-head + section { padding-top: 0; }
 .page-head p.lead { max-width: 34rem; margin-top: var(--s2); color: var(--stone); }
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2) var(--s3); padding-block: var(--s3); border-block: 1px solid var(--line-soft); margin-bottom: var(--s4); }
 .filters .field { margin: 0; }
@@ -289,13 +292,14 @@ footer.site-footer { border-top: 1px solid var(--line-soft); padding-top: var(--
 .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s2); }
 @media (min-width: 760px) { .grid { grid-template-columns: repeat(3, 1fr); gap: var(--s3); } }
 @media (min-width: 1200px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 760px) and (max-width: 1199px) { .grid--four > :nth-child(4) { display: none; } }
 
 .card { position: relative; }
 .card-link { display: block; }
 .card-body { display: block; }
 .card-stage { position: relative; background: var(--ink-2); border: 1px solid var(--line-soft); aspect-ratio: 4 / 5; display: grid; place-items: center; overflow: hidden; transition: border-color .6s var(--ease); }
 .card:hover .card-stage { border-color: var(--line); }
-.card-bottle { width: 58%; transition: transform .8s var(--ease); }
+.card-bottle { width: 62%; transition: transform .8s var(--ease); }
 .card-bottle svg { width: 100%; height: auto; }
 .card:hover .card-bottle { transform: translateY(-8px); }
 .card .tag { position: absolute; top: .8rem; left: .8rem; z-index: 1; }
@@ -313,7 +317,7 @@ footer.site-footer { border-top: 1px solid var(--line-soft); padding-top: var(--
 .empty-state p { max-width: 26rem; }
 
 /* ---- 7. Collection ------------------------------------------------------ */
-.range-hero { display: grid; gap: var(--s5); align-items: center; padding-top: calc(var(--header-h) + var(--s5)); padding-bottom: var(--section); }
+.range-hero { display: grid; gap: var(--s5); align-items: center; padding-top: calc(var(--header-h) + var(--s5)); padding-bottom: var(--s6); }
 .range-hero-visual { background: var(--ink-2); border: 1px solid var(--line-soft); display: grid; place-items: center; aspect-ratio: 1 / 1.05; }
 .range-hero-visual svg { height: min(62vw, 440px); width: auto; }
 .range-hero .facts { border-color: var(--line); }
@@ -332,8 +336,9 @@ footer.site-footer { border-top: 1px solid var(--line-soft); padding-top: var(--
 @media (min-width: 760px) { .other-ranges { grid-template-columns: 1fr 1fr; } }
 
 /* ---- 8. Product --------------------------------------------------------- */
-.pd { display: grid; gap: var(--s4); padding-top: calc(var(--header-h) + var(--s4)); padding-bottom: var(--s6); }
+.pd { display: grid; gap: var(--s4); padding-top: calc(var(--header-h) + var(--s4)); padding-bottom: var(--s5); }
 .pd-stage { background: var(--ink-2); border: 1px solid var(--line-soft); display: grid; place-items: center; aspect-ratio: 1 / 1.05; position: relative; }
+@media (min-width: 600px) and (max-width: 959px) { .pd-stage { aspect-ratio: 4 / 3; } .pd-bottle svg { height: 380px; } }
 .pd-stage .tag { position: absolute; top: 1rem; left: 1rem; }
 .pd-bottle svg { height: min(64vw, 420px); width: auto; }
 .crumbs { font-size: .64rem; letter-spacing: .24em; text-transform: uppercase; color: var(--stone); margin-bottom: var(--s3); }
@@ -370,12 +375,12 @@ footer.site-footer { border-top: 1px solid var(--line-soft); padding-top: var(--
 .wish-btn svg { width: 22px; height: 22px; fill: none; stroke: var(--gold-soft); stroke-width: 1; transition: fill .4s; }
 .wish-btn[aria-pressed="true"] svg { fill: var(--gold); }
 
-.pyramid { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); margin-top: var(--s6); }
+.pyramid { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line-soft); }
 .pyramid > div { padding: var(--s4) var(--s2) var(--s4) 0; border-right: 1px solid var(--line-soft); }
 .pyramid > div + div { padding-left: var(--s3); }
 .pyramid > div:last-child { border-right: 0; }
 .pyramid h3 { font-size: clamp(1.15rem, 2.4vw, 1.9rem); margin-top: .5rem; }
-.contents { margin-top: var(--s6); border-top: 1px solid var(--line); padding-top: var(--s4); }
+.contents { margin-top: 0; border-top: 1px solid var(--line); padding-top: var(--s4); }
 .contents ul { display: grid; gap: .3rem; margin-top: var(--s2); font-family: var(--serif); font-size: 1.5rem; }
 
 .accordion { margin-top: var(--s4); border-top: 1px solid var(--line); }
@@ -561,8 +566,9 @@ body.is-leaving { opacity: 0; transition: opacity .3s ease; }
 .bottle .b-cap { fill: var(--cap); }
 .bottle .b-cap-dark { fill: var(--cap); filter: brightness(.62); }
 .bottle .b-collar { fill: #8c8678; }
-.bottle .b-glass { fill: rgba(243, 237, 226, .07); stroke: rgba(243, 237, 226, .38); stroke-width: 1; }
-.bottle .b-cavity { fill: rgba(0, 0, 0, .28); }
+.bottle .b-glass { fill: rgba(243, 237, 226, .06); stroke: rgba(243, 237, 226, .42); stroke-width: .9; }
+.bottle .b-inner { fill: rgba(243, 237, 226, .035); stroke: rgba(243, 237, 226, .1); stroke-width: .6; }
+.bottle .b-plate { fill: #17110c; stroke: var(--gold); stroke-opacity: .7; stroke-width: .7; }
 .bottle .b-liquid { fill: var(--liquid); }
 .bottle .b-label { fill: rgba(12, 11, 10, .62); stroke: var(--gold); stroke-width: .6; }
 .bottle .b-text { fill: var(--gold-soft); font-family: var(--serif); letter-spacing: 2px; }
@@ -581,6 +587,6 @@ body.is-leaving { opacity: 0; transition: opacity .3s ease; }
 .bottle .b-emblem { fill: none; stroke: var(--gold); stroke-width: 1.4; }
 .bottle .b-ring { fill: none; stroke: var(--gold); stroke-width: .7; }
 .bottle .b-crescent { fill: var(--gold-soft); }
-.bottle .b-frost { fill: #aab0b6; }
-.bottle .b-flake { stroke: #fff; stroke-width: 1.1; stroke-linecap: round; opacity: .9; }
+.bottle .b-frost { fill: #b3b9bf; }
+.bottle .b-flake { stroke: #59616a; stroke-width: 1; stroke-linecap: round; }
 .bottle--solstice .b-glass { fill: rgba(255, 255, 255, .18); stroke: rgba(255, 255, 255, .6); }
