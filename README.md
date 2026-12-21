@@ -31,4 +31,4 @@ Pushing to `main` runs `.github/workflows/deploy.yml`, which publishes the site 
 
 ## Status
 
-Phase 1 (home, shop, collection, product, cart) is built. Collectors, discovery, checkout, confirmation and the text pages follow in Phase 2.
+Phases 1 and 2 are built: every page, a full purchase flow (bag, three-step checkout, confirmation), the discovery builder, collector editions, wishlist (`shop.html?wishlist=1`) and a branded 404. Card details are validated for format only and never stored.

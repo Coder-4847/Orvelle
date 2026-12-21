@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact — Maison Orvelle</title>
+<meta name="description" content="Write to Maison Orvelle for advice, orders, engraving or press enquiries.">
+<meta name="theme-color" content="#0c0b0a">
+<meta property="og:site_name" content="Maison Orvelle">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Contact — Maison Orvelle">
+<meta property="og:description" content="Write to Maison Orvelle for advice, orders, engraving or press enquiries.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script>document.documentElement.classList.add('js');</script>
+<script src="js/data.js" defer></script>
+<script src="js/bottle.js" defer></script>
+<script src="js/cart.js" defer></script>
+<script src="js/layout.js" defer></script>
+<script src="js/main.js" defer></script>
+</head>
+<body data-page="contact">
+
+<main id="main"><div class="container">
+  <header class="page-head"><span class="eyebrow">Contact</span><h1>Write to us</h1>
+    <p class="lead">Advice on a scent, an order, an engraving. A member of the atelier will reply within one working day.</p></header>
+  <div class="contact-grid">
+    <dl class="contact-details"><dt>Email</dt><dd>atelier@maisonorvelle.example</dd><dt>Telephone</dt><dd>+971 4 555 0100</dd><dt>Hours</dt><dd>Sunday to Friday, 09:00 – 18:00</dd><dt>Atelier</dt><dd>Dubai, United Arab Emirates</dd></dl>
+    <div>
+      <form id="contact-form" novalidate>
+        <label class="field"><span>Name</span><input id="c-name" type="text" autocomplete="name"><em class="err" id="e-c-name" role="alert"></em></label>
+        <label class="field"><span>Email</span><input id="c-email" type="email" autocomplete="email"><em class="err" id="e-c-email" role="alert"></em></label>
+        <label class="field"><span>Subject</span><select id="c-topic"><option>Advice on a fragrance</option><option>An existing order</option><option>Engraving</option><option>Press and partnerships</option></select></label>
+        <label class="field"><span>Message</span><textarea id="c-message"></textarea><em class="err" id="e-c-message" role="alert"></em></label>
+        <button class="btn btn--solid" type="submit">Send message</button>
+      </form>
+      <div class="thanks" id="contact-thanks" hidden><h2 tabindex="-1">Thank you</h2><p>Your message has reached the atelier. We will reply within one working day.</p><a class="btn" href="shop.html">Browse the collection</a></div>
+    </div>
+  </div></div></main>
+</body>
+</html>

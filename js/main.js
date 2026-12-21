@@ -338,12 +338,273 @@ function initCart() {
   render();
 }
 
+/* ---- Shared form helpers ---- */
+function setError(input, message) {
+  const err = document.getElementById('e-' + input.id);
+  input.setAttribute('aria-invalid', message ? 'true' : 'false');
+  if (message) input.setAttribute('aria-describedby', 'e-' + input.id); else input.removeAttribute('aria-describedby');
+  if (err) err.textContent = message || '';
+  return !message;
+}
+/* rules: { fieldId: function(value) -> error text or '' } ; focuses the first bad field */
+function validate(rules) {
+  let first = null;
+  Object.keys(rules).forEach(function (id) {
+    const input = document.getElementById(id);
+    const ok = setError(input, rules[id](input.value.trim()));
+    if (!ok && !first) first = input;
+  });
+  if (first) first.focus();
+  return !first;
+}
+const need = label => v => v ? '' : 'Please enter ' + label + '.';
+function fieldHTML(id, label, attrs, full) {
+  return '<label class="field' + (full ? ' full' : '') + '"><span>' + label + '</span><input id="' + id + '" type="text" ' + (attrs || '') + '><em class="err" id="e-' + id + '" role="alert"></em></label>';
+}
+
+/* ==========================================================================
+   COLLECTORS — Les Éditions Rares
+   ========================================================================== */
+function initCollectors() {
+  $('#rares-root').innerHTML = RARES.map(function (p, i) {
+    const pct = Math.round(p.remaining / p.edition * 100);
+    return '<article class="rare reveal">' +
+      '<a class="rare-visual" href="product.html?id=' + p.id + '" aria-label="' + esc(p.name) + '">' + bottleFor(p) + '</a>' +
+      '<div><span class="rare-num">N° 0' + (i + 1) + '</span><h2>' + esc(p.name) + '</h2><hr class="rule">' +
+        '<p class="measure">' + esc(p.desc) + '</p><p class="small mt-2">' + esc(p.spec) + '</p>' +
+        '<div class="counter"><p><strong>' + p.remaining + '</strong> of ' + p.edition + ' pieces remaining</p>' +
+          '<div class="bar" role="img" aria-label="' + p.remaining + ' of ' + p.edition + ' pieces remaining"><i style="width:' + pct + '%"></i></div></div>' +
+        '<p class="cert">Numbered by hand and delivered in a wooden presentation case with a certificate of authenticity.</p>' +
+        '<span class="price-lg">' + formatPrice(p.sizes[0].price) + '</span>' +
+        '<div class="rare-actions"><button class="btn btn--solid" type="button" data-quick-add="' + p.id + '">Add to bag</button>' +
+        '<a class="link" href="product.html?id=' + p.id + '">View details</a></div></div></article>';
+  }).join('');
+  Reveal.scan($('#rares-root'));
+}
+
+/* ==========================================================================
+   DISCOVERY — pick any 5 scents
+   ========================================================================== */
+function initDiscovery() {
+  const need5 = DISCOVERY.picks, chosen = [];
+  $('#picks').innerHTML = PRODUCTS.map(function (p) {
+    return '<label class="pick"><input type="checkbox" value="' + p.id + '"><span class="swatch" style="--c:' + p.liquid + '"></span>' +
+      '<span><strong>' + esc(p.name) + '</strong><small>' + esc(p.range === 'heritage' ? 'Héritage' : RANGES[p.range].name) + ' · ' + esc(p.notes.top + ', ' + p.notes.heart + ', ' + p.notes.base) + '</small></span><span class="pick-mark" aria-hidden="true"></span></label>';
+  }).join('');
+  const boxes = $$('#picks input'), count = $('#pick-count'), add = $('#pick-add'), visual = $('#pick-visual'), status = $('#pick-status');
+
+  function update() {
+    const ids = boxes.filter(b => b.checked).map(b => b.value);
+    boxes.forEach(b => { b.disabled = !b.checked && ids.length >= need5; });   // stop at five
+    count.textContent = ids.length + ' of ' + need5 + ' chosen';
+    add.disabled = ids.length !== need5;
+    const colors = ids.map(id => findProduct(id).liquid);
+    while (colors.length < need5) colors.push('#26211c');                          // empty vials
+    visual.innerHTML = renderBottle('discovery', { vials: colors });
+    status.textContent = ids.length === need5 ? 'Your set is complete.' : 'Choose ' + (need5 - ids.length) + ' more to continue.';
+  }
+  boxes.forEach(b => b.addEventListener('change', update));
+  add.addEventListener('click', function () {
+    const ids = boxes.filter(b => b.checked).map(b => b.value).sort();
+    Cart.add({ id: DISCOVERY.id, size: DISCOVERY.sizes[0].label, qty: 1, picks: ids });
+  });
+  update();
+}
+
+/* ==========================================================================
+   CHECKOUT — 3 steps, demonstration payment (card values are never stored)
+   ========================================================================== */
+const EMIRATES = ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'];
+const METHODS = {
+  standard: { name: 'Standard delivery', note: 'One to two working days in Dubai and Abu Dhabi, two to four elsewhere.' },
+  express: { name: 'Express delivery', note: 'Next working day in Dubai, Abu Dhabi and Sharjah.', fee: 60 },
+  collect: { name: 'Collect from a boutique', note: 'Ready within two hours at The Dubai Mall or Mall of the Emirates.', fee: 0 }
+};
+
+function initCheckout() {
+  const root = $('#checkout-root');
+  if (!Cart.count()) {
+    root.innerHTML = '<div class="empty-state"><p class="serif-lg">Your bag is empty</p><p>Add a fragrance before checking out.</p><a class="btn" href="shop.html">Shop the collection</a></div>';
+    return;
+  }
+  const info = {}, state = { step: 1, method: 'standard' };
+
+  root.innerHTML =
+    '<nav class="steps" aria-label="Checkout progress"><ol id="steps">' + ['Delivery', 'Delivery method', 'Payment'].map(n => '<li><button type="button" disabled>' + n + '</button></li>').join('') + '</ol></nav>' +
+    '<div class="checkout-layout"><div>' +
+      /* step 1 */
+      '<form class="step" id="step-1" novalidate><h2 tabindex="-1">Delivery details</h2><div class="form-grid">' +
+        fieldHTML('first', 'First name', 'autocomplete="given-name"') + fieldHTML('last', 'Last name', 'autocomplete="family-name"') +
+        '<label class="field"><span>Email</span><input id="email" type="email" autocomplete="email"><em class="err" id="e-email" role="alert"></em></label>' +
+        '<label class="field"><span>Mobile</span><input id="phone" type="tel" autocomplete="tel" placeholder="+971 50 000 0000"><em class="err" id="e-phone" role="alert"></em></label>' +
+        fieldHTML('addr1', 'Address', 'autocomplete="address-line1"', true) + fieldHTML('addr2', 'Apartment, building (optional)', 'autocomplete="address-line2"', true) +
+        fieldHTML('area', 'Area', 'autocomplete="address-level2"') +
+        '<label class="field"><span>Emirate</span><select id="emirate" autocomplete="address-level1"><option value="">Select an emirate</option>' + EMIRATES.map(e => '<option>' + e + '</option>').join('') + '</select><em class="err" id="e-emirate" role="alert"></em></label>' +
+        '<div class="field full"><span>Country</span><div class="static-field">United Arab Emirates</div></div>' +
+      '</div><div class="step-actions"><button class="btn btn--solid" type="submit">Continue to delivery method</button><a class="link" href="cart.html">Back to bag</a></div></form>' +
+      /* step 2 */
+      '<form class="step" id="step-2" hidden novalidate><h2 tabindex="-1">Delivery method</h2><div id="methods"></div>' +
+        '<div class="step-actions"><button class="btn btn--solid" type="submit">Continue to payment</button><button class="link" type="button" data-back="1">Back</button></div></form>' +
+      /* step 3 */
+      '<form class="step" id="step-3" hidden novalidate><h2 tabindex="-1">Payment</h2><p class="demo-note" role="note">Demo only. No payment is taken.</p>' +
+        '<div class="recap" id="recap"></div><div class="form-grid">' +
+        fieldHTML('card-name', 'Name on card', 'autocomplete="cc-name"', true) +
+        fieldHTML('card-num', 'Card number', 'inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000"', true) +
+        fieldHTML('card-exp', 'Expiry', 'inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY"') +
+        fieldHTML('card-cvc', 'Security code', 'inputmode="numeric" autocomplete="cc-csc" placeholder="123"') +
+        '</div><div class="step-actions"><button class="btn btn--solid" type="submit" id="place">Place order</button><button class="link" type="button" data-back="2">Back</button></div></form>' +
+    '</div><aside class="summary" id="co-summary" aria-label="Order summary"></aside></div>';
+
+  /* ---- order summary (side) ---- */
+  function figures() {
+    const t = Cart.totals(), m = METHODS[state.method];
+    const fee = state.method === 'standard' ? t.delivery : m.fee;
+    const total = t.subtotal - t.discount + fee;
+    return { t: t, fee: fee, total: total, vat: total * 0.05 / 1.05 };
+  }
+  function row(l, v, c) { return '<div class="sum-row ' + (c || '') + '"><dt>' + l + '</dt><dd>' + v + '</dd></div>'; }
+  function renderSummary() {
+    const f = figures(), ls = Cart.lines();
+    $('#co-summary').innerHTML = '<h2>Your order</h2><ul class="co-lines">' + ls.map(l =>
+      '<li><span>' + esc(l.name) + ' <small>' + esc(l.size) + ' × ' + l.qty + (l.engraving ? ' · Engraved ' + esc(l.engraving) : '') + (l.gift ? ' · Gift wrapped' : '') + '</small></span><span>' + formatPrice(l.total) + '</span></li>').join('') + '</ul>' +
+      '<dl>' + row('Subtotal', formatPrice(f.t.subtotal)) + (f.t.discount ? row('Promo ' + esc(Cart.promo), '− ' + formatPrice(f.t.discount)) : '') +
+      (Cart.sample ? row('Complimentary sample', esc(findProduct(Cart.sample).name)) : '') +
+      row('Delivery', f.fee ? formatPrice(f.fee) : 'Complimentary') + row('Total', formatPrice(f.total), 'sum-row--total') + '</dl>' +
+      '<p class="small">Includes ' + formatPrice(f.vat) + ' VAT (5%).</p>';
+    $('#place').textContent = 'Place order · ' + formatPrice(f.total);
+  }
+  function renderMethods() {
+    const t = Cart.totals();
+    $('#methods').innerHTML = Object.keys(METHODS).map(function (k) {
+      const m = METHODS[k], fee = k === 'standard' ? t.delivery : m.fee;
+      return '<label class="method"><input type="radio" name="method" value="' + k + '"' + (state.method === k ? ' checked' : '') + '><span class="method-body"><strong>' + m.name + '</strong><span>' + m.note + '</span></span><span class="method-fee">' + (fee ? formatPrice(fee) : 'Complimentary') + '</span></label>';
+    }).join('');
+    $$('input[name="method"]', root).forEach(i => i.addEventListener('change', function () { state.method = i.value; renderSummary(); }));
+  }
+
+  /* ---- step switching + indicator ---- */
+  function go(n, moved) {
+    state.step = n;
+    [1, 2, 3].forEach(i => { $('#step-' + i).hidden = i !== n; });
+    $$('#steps li').forEach(function (li, i) {
+      li.className = i + 1 === n ? 'is-current' : i + 1 < n ? 'is-done' : '';
+      const b = $('button', li); b.disabled = !(i + 1 < n);
+      if (i + 1 === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      b.onclick = () => go(i + 1, true);
+    });
+    if (n === 2) renderMethods();
+    if (n === 3) $('#recap').innerHTML = '<strong>' + esc(info.first + ' ' + info.last) + '</strong><br>' + esc(info.addr1) + (info.addr2 ? ', ' + esc(info.addr2) : '') + ', ' + esc(info.area) + ', ' + esc(info.emirate) + '<br>' + METHODS[state.method].name;
+    renderSummary();
+    if (moved) {   // only move focus / scroll on real step changes, not the first load
+      $('#step-' + n + ' h2').focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: UI.reduceMotion ? 'auto' : 'smooth' });
+    }
+  }
+  $$('[data-back]', root).forEach(b => b.addEventListener('click', () => go(Number(b.dataset.back), true)));
+
+  $('#step-1').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const ok = validate({
+      first: need('your first name'), last: need('your last name'),
+      email: v => !v ? 'Please enter your email.' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Please enter a valid email address.',
+      phone: v => !v ? 'Please enter a mobile number.' : /^\+?[0-9 ]{8,15}$/.test(v) && v.replace(/\D/g, '').length >= 8 ? '' : 'Please enter a valid mobile number.',
+      addr1: need('your address'), area: need('your area'), emirate: v => v ? '' : 'Please choose an emirate.'
+    });
+    if (!ok) return;
+    ['first', 'last', 'email', 'phone', 'addr1', 'addr2', 'area', 'emirate'].forEach(id => { info[id] = $('#' + id).value.trim(); });
+    go(2, true);
+  });
+  $('#step-2').addEventListener('submit', function (e) { e.preventDefault(); go(3, true); });
+
+  /* ---- card fields: tidy as you type ---- */
+  const num = $('#card-num'), exp = $('#card-exp'), cvc = $('#card-cvc');
+  num.addEventListener('input', function () { num.value = num.value.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim(); });
+  exp.addEventListener('input', function () {
+    const d = exp.value.replace(/\D/g, '').slice(0, 4);
+    exp.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+  });
+  cvc.addEventListener('input', function () { cvc.value = cvc.value.replace(/\D/g, '').slice(0, 4); });
+
+  $('#step-3').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const ok = validate({
+      'card-name': need('the name on your card'),
+      'card-num': v => v.replace(/\s/g, '').length >= 15 ? '' : 'Please enter a valid card number.',
+      'card-exp': function (v) {
+        const m = /^(\d{2})\/(\d{2})$/.exec(v);
+        if (!m || m[1] < 1 || m[1] > 12) return 'Please enter the expiry as MM/YY.';
+        const end = new Date(2000 + Number(m[2]), Number(m[1]), 1);        // first day after the expiry month
+        return end > new Date() ? '' : 'This card has expired.';
+      },
+      'card-cvc': v => /^\d{3,4}$/.test(v) ? '' : 'Please enter the 3 or 4 digit code.'
+    });
+    if (!ok) return;
+    // Build a record of the order WITHOUT any card details, then hand over to the confirmation page
+    const f = figures();
+    const order = {
+      number: 'OR-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + String(Math.floor(1000 + Math.random() * 9000)),
+      name: info.first, emirate: info.emirate, email: info.email, method: METHODS[state.method].name,
+      lines: Cart.lines().map(l => ({ name: l.name, size: l.size, qty: l.qty, total: l.total, engraving: l.engraving, gift: l.gift })),
+      promo: Cart.promo, sample: Cart.sample ? findProduct(Cart.sample).name : '',
+      subtotal: f.t.subtotal, discount: f.t.discount, fee: f.fee, total: f.total, vat: f.vat
+    };
+    try { sessionStorage.setItem('orvelle.order.v1', JSON.stringify(order)); } catch (err) { /* ignore */ }
+    window.location.href = 'confirmation.html';
+  });
+
+  go(1);
+}
+
+/* ==========================================================================
+   CONFIRMATION — shows the order, then empties the bag
+   ========================================================================== */
+function initConfirmation() {
+  const root = $('#confirm-root');
+  let o = null;
+  try { o = JSON.parse(sessionStorage.getItem('orvelle.order.v1')); } catch (e) { /* none */ }
+  if (!o || !Array.isArray(o.lines)) {
+    root.innerHTML = '<div class="empty-state"><p class="serif-lg">No recent order</p><p>Your orders will appear here after checkout.</p><a class="btn" href="shop.html">Shop the collection</a></div>';
+    return;
+  }
+  const n = v => Number(v) || 0;
+  const row = (l, v, c) => '<div class="sum-row ' + (c || '') + '"><dt>' + l + '</dt><dd>' + v + '</dd></div>';
+  root.innerHTML =
+    '<div class="confirm"><span class="eyebrow">Thank you, ' + esc(o.name) + '</span><h1>Your order is being prepared by hand</h1>' +
+    '<p class="order-no">' + esc(o.number) + '</p>' +
+    '<p class="measure-c">Each bottle is wrapped in the atelier before it leaves us. A confirmation will be sent to ' + esc(o.email) + '. ' + esc(o.method) + ' to ' + esc(o.emirate) + '.</p>' +
+    '<div class="summary"><h2>Order summary</h2><ul class="co-lines">' + o.lines.map(l =>
+      '<li><span>' + esc(l.name) + ' <small>' + esc(l.size) + ' × ' + n(l.qty) + (l.engraving ? ' · Engraved ' + esc(l.engraving) : '') + (l.gift ? ' · Gift wrapped' : '') + '</small></span><span>' + formatPrice(n(l.total)) + '</span></li>').join('') + '</ul><dl>' +
+      row('Subtotal', formatPrice(n(o.subtotal))) + (n(o.discount) ? row('Promo ' + esc(o.promo), '− ' + formatPrice(n(o.discount))) : '') +
+      (o.sample ? row('Complimentary sample', esc(o.sample)) : '') + row('Delivery', n(o.fee) ? formatPrice(n(o.fee)) : 'Complimentary') +
+      row('Total', formatPrice(n(o.total)), 'sum-row--total') + '</dl><p class="small">Includes ' + formatPrice(n(o.vat)) + ' VAT (5%). Demonstration order: no payment was taken.</p></div>' +
+    '<p class="mt-5"><a class="btn" href="index.html">Return to the house</a></p></div>';
+  Cart.clear();
+}
+
+/* ==========================================================================
+   CONTACT — fake form, shows a thank-you
+   ========================================================================== */
+function initContact() {
+  const form = $('#contact-form'), thanks = $('#contact-thanks');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const ok = validate({
+      'c-name': need('your name'),
+      'c-email': v => !v ? 'Please enter your email.' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Please enter a valid email address.',
+      'c-message': v => v.length >= 10 ? '' : 'Please write a short message.'
+    });
+    if (!ok) return;
+    form.hidden = true; thanks.hidden = false; $('h2', thanks).focus();
+  });
+}
+
 /* ==========================================================================
    START: run the init function that matches this page
    ========================================================================== */
 (function () {
   const page = document.body.dataset.page;
-  const pages = { home: initHome, shop: initShop, collection: initCollection, product: initProduct, cart: initCart };
+  const pages = { home: initHome, shop: initShop, collection: initCollection, product: initProduct, cart: initCart,
+    collectors: initCollectors, discovery: initDiscovery, checkout: initCheckout, confirmation: initConfirmation, contact: initContact };
   if (pages[page]) pages[page]();
   initNewsletter();
   Reveal.scan(document);
