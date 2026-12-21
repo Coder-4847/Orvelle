@@ -188,7 +188,7 @@
       '<polygon points="112,10 122,27 100,27" fill="#000" opacity=".12"/>' +
       '<polygon points="78,27 100,27 88,46" fill="#000" opacity=".08"/>' +
       '<polygon points="122,27 112,46 100,27" fill="#000" opacity=".3"/>' +
-      '<polyline points="88,10 100,27 112,10 M78,27 L122,27 M88,46 L100,27 L112,46" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width=".5"/>' +
+      '<path d="M88 10L100 27L112 10M78 27H122M88 46L100 27L112 46" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width=".5"/>' +
       '<rect class="b-cap" x="84" y="48" width="32" height="10" rx="1"/>' +
       '<rect x="84" y="48" width="32" height="10" rx="1" fill="url(#' + g + 'm)"/>' +
       '<rect class="b-cap-dark" x="90" y="58" width="20" height="13"/>' +

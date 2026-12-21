@@ -31,4 +31,10 @@ Pushing to `main` runs `.github/workflows/deploy.yml`, which publishes the site 
 
 ## Status
 
-Phases 1 and 2 are built: every page, a full purchase flow (bag, three-step checkout, confirmation), the discovery builder, collector editions, wishlist (`shop.html?wishlist=1`) and a branded 404. Card details are validated for format only and never stored.
+All three phases are complete (build, completeness, polish): every page, a full purchase flow (bag, three-step checkout, confirmation), the discovery builder, collector editions, wishlist (`shop.html?wishlist=1`) and a branded 404. Card details are validated for format only and never stored.
+
+## Accessibility and motion
+
+- Keyboard: skip link, visible focus rings, focus moves into the bag drawer and menu, Escape closes them, and the page behind becomes inert while either is open.
+- `prefers-reduced-motion` turns off floating, reveals and page fades.
+- Bottle SVGs carry `role="img"` and a label; decorative ones are hidden from screen readers.

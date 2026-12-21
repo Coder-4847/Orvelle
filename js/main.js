@@ -31,7 +31,7 @@ function productCard(p, i) {
     '<div class="card-media"><a class="card-link" href="product.html?id=' + p.id + '" aria-label="' + esc(p.name) + '">' +
       '<div class="card-stage">' + (p.tag ? '<span class="tag">' + esc(p.tag) + '</span>' : '') +
       '<div class="card-bottle">' + bottleFor(p) + '</div></div></a>' +
-      '<button class="card-add" type="button" data-quick-add="' + p.id + '">Quick add</button></div>' +
+      '<button class="card-add" type="button" data-quick-add="' + p.id + '" aria-label="Add ' + esc(p.name) + ', ' + esc(p.sizes[0].label) + ', to bag">Quick add</button></div>' +
     '<a class="card-body" href="product.html?id=' + p.id + '" tabindex="-1">' +
       '<p class="eyebrow-sm">' + esc(rangeName(p)) + '</p>' +
       '<h3 class="card-name"><span>' + esc(p.name) + '</span></h3>' +
@@ -289,7 +289,7 @@ function initCart() {
   let promoMsg = null;     // { ok, text } shown under the promo field
 
   root.innerHTML =
-    '<div class="empty-state" id="cart-empty" hidden><p class="serif-lg">Your bag is empty</p><p>Discover the collection and add something you will wear.</p><a class="btn" href="shop.html">Shop the collection</a></div>' +
+    '<div class="empty-state" id="cart-empty" hidden><p class="serif-lg">Your bag is empty</p><p>Nothing has been chosen yet.</p><a class="btn" href="shop.html">Shop the collection</a></div>' +
     '<div class="cart-layout" id="cart-full">' +
       '<div><div id="cart-progress"></div><ul class="lines" id="cart-lines"></ul><p class="mt-3"><a class="link" href="shop.html">Continue shopping</a></p></div>' +
       '<aside class="summary" aria-label="Order summary"><h2>Summary</h2>' +
@@ -330,7 +330,8 @@ function initCart() {
   $('#promo-form').addEventListener('submit', function (e) {
     e.preventDefault();
     if (Cart.promo) { Cart.clearPromo(); promoInput.value = ''; promoMsg = { ok: true, text: 'Code removed.' }; render(); return; }
-    promoMsg = Cart.applyPromo(promoInput.value).ok ? { ok: true, text: 'Code applied: 10% off your order.' } : { ok: false, text: promoInput.value.trim() ? 'That code is not valid.' : 'Please enter a code.' };
+    const r = Cart.applyPromo(promoInput.value);
+    promoMsg = { ok: r.ok, text: r.message };
     render();
   });
   $('#sample-select').addEventListener('change', function (e) { Cart.setSample(e.target.value); });
@@ -578,7 +579,11 @@ function initConfirmation() {
       (o.sample ? row('Complimentary sample', esc(o.sample)) : '') + row('Delivery', n(o.fee) ? formatPrice(n(o.fee)) : 'Complimentary') +
       row('Total', formatPrice(n(o.total)), 'sum-row--total') + '</dl><p class="small">Includes ' + formatPrice(n(o.vat)) + ' VAT (5%). Demonstration order: no payment was taken.</p></div>' +
     '<p class="mt-5"><a class="btn" href="index.html">Return to the house</a></p></div>';
-  Cart.clear();
+  if (!o.cleared) {
+    Cart.clear();
+    o.cleared = true;
+    try { sessionStorage.setItem('orvelle.order.v1', JSON.stringify(o)); } catch (e) { /* ignore */ }
+  }
 }
 
 /* ==========================================================================

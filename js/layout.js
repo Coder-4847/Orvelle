@@ -127,7 +127,7 @@ const UI = (function () {
     const body = document.getElementById('drawer-body');
     const ls = Cart.lines(), t = Cart.totals();
     if (!ls.length) {
-      body.innerHTML = '<div class="empty"><p class="serif-lg">Your bag is empty</p><p>Discover the collection and add something you will wear.</p>' +
+      body.innerHTML = '<div class="empty"><p class="serif-lg">Your bag is empty</p><p>Nothing has been chosen yet.</p>' +
         '<a class="btn" href="shop.html">Shop the collection</a></div>';
       return;
     }
@@ -149,7 +149,11 @@ const UI = (function () {
   }
 
   /* ---- open / close ---- */
-  function lockScroll(on) { document.documentElement.classList.toggle('no-scroll', on); }
+  /* While a panel is open: no page scrolling, and the page behind cannot be reached by keyboard */
+  function lockScroll(on) {
+    document.documentElement.classList.toggle('no-scroll', on);
+    ['main', 'footer.site-footer'].forEach(sel => { const el = document.querySelector(sel); if (el) el.inert = on; });
+  }
   function anyOpen() { return drawer.classList.contains('open') || menu.classList.contains('open'); }
 
   function openDrawer() {
@@ -173,6 +177,7 @@ const UI = (function () {
     burger.setAttribute('aria-expanded', 'true'); burger.setAttribute('aria-label', 'Close menu');
     menu.setAttribute('aria-hidden', 'false'); lockScroll(true);
     header.classList.add('menu-open');
+    setTimeout(() => { const first = menu.querySelector('a'); if (first) first.focus(); }, 60);
   }
   function closeMenu(quiet) {
     if (!menu.classList.contains('open')) return;
@@ -181,6 +186,7 @@ const UI = (function () {
     burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', 'Open menu');
     menu.setAttribute('aria-hidden', 'true'); if (!quiet) lockScroll(false);
     header.classList.remove('menu-open');
+    if (!quiet) burger.focus();
   }
 
   burger.addEventListener('click', () => menu.classList.contains('open') ? closeMenu() : openMenu());
@@ -194,7 +200,7 @@ const UI = (function () {
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closeDrawer(); closeMenu(); }
+    if (e.key === 'Escape') { closeDrawer(); if (menu.classList.contains('open')) closeMenu(); }
     // keep keyboard focus inside the open drawer
     if (e.key === 'Tab' && drawer.classList.contains('open')) {
       const f = drawer.querySelectorAll('a[href],button:not([disabled]),input,select');
@@ -236,6 +242,7 @@ const UI = (function () {
   }
   window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
   onScroll();
+  header.addEventListener('focusin', () => header.classList.remove('is-hidden'));   // keyboard users always see where focus is
 
   /* ---- quick 300ms fade between pages ---- */
   document.addEventListener('click', function (e) {

@@ -120,7 +120,7 @@ const Cart = (function () {
   function applyPromo(code) {
     code = String(code || '').trim().toUpperCase();
     if (!code) return { ok: false, message: 'Please enter a code.' };
-    if (!PROMOS[code]) return { ok: false, message: 'That code is not valid.' };
+    if (!PROMOS[code]) return { ok: false, message: 'That code is not recognised.' };
     if (state.promo === code) return { ok: true, message: 'This code is already applied.' };
     state.promo = code;
     changed();
